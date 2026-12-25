@@ -20,11 +20,11 @@ final class Store {
 
 	public const HELD      = 'perfnotices_held';
 	public const DISMISSED = 'perfnotices_dismissed';
-	public const SEEN      = 'perfnotices_seen';
 
 	private const MAX_HELD      = 50;
 	private const MAX_DISMISSED = 200;
 	private const MAX_ARCHIVE   = 20;
+	private const MAX_SEEN      = 100;
 	private const MAX_AGE       = 90 * DAY_IN_SECONDS;
 	private const MAX_BYTES     = 10240;
 
@@ -76,7 +76,6 @@ final class Store {
 			$this->log( $e );
 			$this->print_notices( $this->unheld( $user_id ) );
 		}
-		$this->write_seen();
 	}
 
 	/**
@@ -203,7 +202,14 @@ final class Store {
 		$dismissed       = $this->prune( $dismissed );
 		$held['archive'] = array_slice( array_intersect_key( $held['archive'], $dismissed ), -self::MAX_ARCHIVE, null, true );
 
-		$held_ok      = $held === $this->load_held( $user_id ) || $this->write( $user_id, self::HELD, $held );
+		$stored       = $this->load_held( $user_id );
+		$held_changed = $held !== $stored;
+		if ( $held_changed || $dismissed !== $this->load_dismissed( $user_id ) ) {
+			// `seen` rides along on a write the request makes anyway (SPEC §10: no write for it alone).
+			$held['seen'] = $this->seen ? $this->seen_now() : $held['seen'];
+			$held_changed = $held !== $stored;
+		}
+		$held_ok      = ! $held_changed || $this->write( $user_id, self::HELD, $held );
 		$dismissed_ok = $dismissed === $this->load_dismissed( $user_id ) || $this->write( $user_id, self::DISMISSED, $dismissed );
 		return $held_ok && $dismissed_ok;
 	}
@@ -315,33 +321,36 @@ final class Store {
 	}
 
 	/**
-	 * Remember which callbacks were taken off, for diagnostics; written only when it differs.
+	 * Callbacks taken off on the last request that changed the lists, for diagnostics.
+	 *
+	 * @param int $user_id User.
+	 * @return array<int, array<string, string>>
 	 */
-	private function write_seen(): void {
-		if ( ! $this->seen ) {
-			return;
-		}
-		try {
-			$seen = array_values( $this->seen );
-			usort(
-				$seen,
-				static function ( $a, $b ) {
-					return strcmp( $a['source'] . $a['hook'], $b['source'] . $b['hook'] );
-				}
-			);
-			if ( get_transient( self::SEEN ) !== $seen ) {
-				set_transient( self::SEEN, $seen, DAY_IN_SECONDS );
+	public function seen( int $user_id ): array {
+		return $this->load_held( $user_id )['seen'];
+	}
+
+	/**
+	 * This request's callbacks: sorted, unique, at most 100.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function seen_now(): array {
+		$seen = array_values( $this->seen );
+		usort(
+			$seen,
+			static function ( $a, $b ) {
+				return strcmp( $a['source'] . '|' . $a['hook'], $b['source'] . '|' . $b['hook'] );
 			}
-		} catch ( Throwable $e ) {
-			$this->log( $e );
-		}
+		);
+		return array_slice( $seen, 0, self::MAX_SEEN );
 	}
 
 	/**
 	 * Held data, normalised.
 	 *
 	 * @param int $user_id User.
-	 * @return array{notices: array<string, array<string, mixed>>, dropped: int, archive: array<string, array<string, mixed>>}
+	 * @return array{notices: array<string, array<string, mixed>>, dropped: int, archive: array<string, array<string, mixed>>, seen: array<int, array<string, string>>}
 	 */
 	private function load_held( int $user_id ): array {
 		$raw = $this->read( $user_id, self::HELD );
@@ -349,6 +358,7 @@ final class Store {
 			'notices' => is_array( $raw['notices'] ?? null ) ? $raw['notices'] : array(),
 			'dropped' => (int) ( $raw['dropped'] ?? 0 ),
 			'archive' => is_array( $raw['archive'] ?? null ) ? $raw['archive'] : array(),
+			'seen'    => is_array( $raw['seen'] ?? null ) ? $raw['seen'] : array(),
 		);
 	}
 
