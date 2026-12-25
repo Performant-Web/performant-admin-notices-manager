@@ -8,5 +8,7 @@ parameters:
 		- performant-admin-notices-manager.php
 		- uninstall.php
 		- src
+	scanFiles:
+		- tests/phpstan-wpcli-stubs.php
 	bootstrapFiles:
 		- tests/phpstan-bootstrap.php

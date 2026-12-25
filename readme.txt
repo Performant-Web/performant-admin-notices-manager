@@ -41,6 +41,14 @@ Some notices still show on their own screen, because they are not printed where 
 
 To see every notice where it was printed, add ?perfnotices_show_all=1 to the address of any admin screen.
 
+= Is there a WP-CLI command? =
+
+Yes. Pass `--user=<id|login|email>` to the first two (add `--network` for the global list).
+
+* `wp admin-notices list [--format=<table|json|csv|ids|count>]` shows the notices held for the user.
+* `wp admin-notices dismiss <id>...` dismisses held notices; an unknown id dismisses nothing and exits with an error.
+* `wp admin-notices show-all <on|off>` turns "show everything" on or off for the site.
+
 = How do I get help? =
 
 Open Dashboard → Notices, scroll to Copy diagnostics, and paste that block into your support request. It has versions and settings, and no personal data. Nothing is sent anywhere by the plugin.
@@ -54,4 +62,5 @@ Open Dashboard → Notices, scroll to Copy diagnostics, and paste that block int
 * New: a count bubble on Dashboard → Notices and on the Dashboard item shows how many notices are held for you; none when nothing is held.
 * New: Dashboard → Notices shows the held notices grouped by source.
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
+* New: WP-CLI: `wp admin-notices list`, `dismiss` and `show-all`.
 * New: Copy diagnostics block on Dashboard → Notices and in Site Health → Info, with a warning when another notice manager is active.
