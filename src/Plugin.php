@@ -34,7 +34,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Hook everything up, once.
+	 * Hook everything up, once. Outside the admin nothing is hooked, so front-end, REST, cron and AJAX requests pay nothing (SPEC §6.10).
 	 */
 	public static function boot(): void {
 		if ( self::$booted ) {
@@ -42,12 +42,21 @@ final class Plugin {
 		}
 		self::$booted = true;
 
-		self::$lifecycle = new Lifecycle();
-		self::$lifecycle->register();
+		if ( self::is_admin_request() ) {
+			self::$lifecycle = new Lifecycle();
+			self::$lifecycle->register();
+		}
 
 		/**
 		 * Fires once the plugin has booted.
 		 */
 		do_action( 'perfnotices_loaded' );
+	}
+
+	/**
+	 * Whether this is a wp-admin page. AJAX calls to admin-ajax.php also pass is_admin(), but they show no screen, so they are excluded.
+	 */
+	private static function is_admin_request(): bool {
+		return is_admin() && ! wp_doing_ajax();
 	}
 }
