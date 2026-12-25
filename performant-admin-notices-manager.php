@@ -36,3 +36,4 @@ require_once __DIR__ . '/src/Autoloader.php';
 Performant\AdminNoticesManager\Autoloader::register( __DIR__ . '/src' );
 
 add_action( 'plugins_loaded', array( Performant\AdminNoticesManager\Plugin::class, 'boot' ) );
+register_activation_hook( __FILE__, array( Performant\AdminNoticesManager\Plugin::class, 'activate' ) );
