@@ -86,7 +86,7 @@ How these were chosen: the phrases in the competitors' names and descriptions (ย
 4. **Never lose a notice silently.** Every notice removed from a screen is in the held list or the dismissed list, and the bubble count equals the held list (F2, F3).
 5. **Never make the count zero when something is held.** If capture fails (an error inside a callback, memory or time), the notice is printed where it was (fail open).
 6. **Never hide an error notice in the default setting** (class `notice-error`; setting "Keep error notices where they are", on by default, F4).
-7. **Never hide the result of the user's own action:** success notices stay in place on a request that is a POST or carries a result parameter (`settings-updated`, `updated`, `message`, `saved`) (F4).
+7. **Never hide the result of the user's own action:** success notices stay in place on a request that is a POST or carries a result parameter (`settings-updated`, `updated`, `message`, `saved`, and the ones core's own screens use for a result: `deleted`, `trashed`, `untrashed`, `activate`, `deactivate`; only the names are read) (F4).
 8. **Never edit, deactivate or change another plugin or its settings** (STANDARDS N9). We change only what a notice callback prints, through its own hook.
 9. **Never send anything off the site.** No telemetry; no outside request of any kind (ยง13).
 10. **Never add work on the front end** (F8). Nothing is hooked unless `is_admin()`.
