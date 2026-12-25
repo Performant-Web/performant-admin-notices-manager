@@ -53,6 +53,10 @@ final class Plugin {
 			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );
 		}
 
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'admin-notices', Cli::class );
+		}
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
