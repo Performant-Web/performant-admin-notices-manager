@@ -43,6 +43,22 @@ final class Store {
 	private array $seen = array();
 
 	/**
+	 * Whether to use the global user options; null detects it from the admin screen.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $global;
+
+	/**
+	 * The DismissHandler runs on admin-post.php, which has no network or user admin context, so it says which form to use.
+	 *
+	 * @param bool|null $force_global True for the global lists, false for this site's, null to detect.
+	 */
+	public function __construct( ?bool $force_global = null ) {
+		$this->global = $force_global;
+	}
+
+	/**
 	 * Hook the store: the last notice hook merges what was captured.
 	 */
 	public function register(): void {
@@ -434,7 +450,7 @@ final class Store {
 	 * Network admin and user admin belong to no site.
 	 */
 	private function is_global(): bool {
-		return is_network_admin() || is_user_admin();
+		return $this->global ?? ( is_network_admin() || is_user_admin() );
 	}
 
 	/**

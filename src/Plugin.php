@@ -48,6 +48,7 @@ final class Plugin {
 			add_action( 'admin_init', array( Settings::class, 'register' ) );
 			( new Panel() )->register();
 			( new Badge() )->register();
+			( new DismissHandler() )->register();
 			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );
 		}
 

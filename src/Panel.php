@@ -49,6 +49,7 @@ final class Panel {
 		$dropped = $store->dropped( $user_id );
 
 		echo '<div class="wrap"><h1>' . esc_html__( 'Notices', 'performant-admin-notices-manager' ) . '</h1><hr class="wp-header-end">';
+		$this->done_line();
 		$this->paused_box();
 		if ( ! $notices ) {
 			echo '<p>' . esc_html__( 'Nothing is held.', 'performant-admin-notices-manager' ) . '</p>';
@@ -103,6 +104,7 @@ final class Panel {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			echo '<input type="hidden" name="action" value="perfnotices_restore">';
 			echo '<input type="hidden" name="hash" value="' . esc_attr( (string) $entry['hash'] ) . '">';
+			$this->scope_field();
 			wp_nonce_field( 'perfnotices_restore' );
 			submit_button( __( 'Restore', 'performant-admin-notices-manager' ), 'secondary small', '', false );
 			echo '</form></div>';
@@ -140,6 +142,29 @@ final class Panel {
 				$count
 			)
 		) . '</p>';
+	}
+
+	/**
+	 * Tell the handler which lists these are: admin-post.php has no network or user admin context.
+	 */
+	private function scope_field(): void {
+		$scope = is_network_admin() || is_user_admin() ? 'global' : 'site';
+		echo '<input type="hidden" name="scope" value="' . esc_attr( $scope ) . '">';
+	}
+
+	/**
+	 * The one line after Dismiss or Restore, on our own screen only.
+	 */
+	private function done_line(): void {
+		$done  = isset( $_GET['perfnotices_done'] ) ? sanitize_key( wp_unslash( $_GET['perfnotices_done'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks a message.
+		$lines = array(
+			'dismissed' => __( 'Notice dismissed.', 'performant-admin-notices-manager' ),
+			'restored'  => __( 'Notice restored.', 'performant-admin-notices-manager' ),
+			'missing'   => __( 'That notice is no longer in your list.', 'performant-admin-notices-manager' ),
+		);
+		if ( isset( $lines[ $done ] ) ) {
+			echo '<div class="notice notice-info inline"><p>' . esc_html( $lines[ $done ] ) . '</p></div>';
+		}
 	}
 
 	/**
@@ -286,6 +311,7 @@ final class Panel {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="perfnotices_dismiss">';
 		echo '<input type="hidden" name="id" value="' . esc_attr( $id ) . '">';
+		$this->scope_field();
 		wp_nonce_field( 'perfnotices_dismiss' );
 		submit_button( __( 'Dismiss', 'performant-admin-notices-manager' ), 'secondary small', '', false );
 		echo '</form>';
