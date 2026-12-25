@@ -59,7 +59,8 @@ class SanitiserTest extends WP_UnitTestCase {
 	public function test_button_is_kept_and_dismiss_class_is_dropped() {
 		$out = Sanitiser::clean( '<button type="button" class="button">Ok</button>' );
 		$this->assertFalse( $out['removed'] );
-		$this->assertStringContainsString( '<button type="button" class="button">Ok</button>', $out['html'] );
+		// wp_kses may reorder attributes, so check each one rather than the exact string.
+		$this->assertMatchesRegularExpression( '/^<button(?=[^>]*\btype="button")(?=[^>]*\bclass="button")[^>]*>Ok<\/button>$/', $out['html'] );
 
 		$out = Sanitiser::clean( '<div class="notice is-dismissible"><p>Hi</p></div>' );
 		$this->assertStringContainsString( '<div class="notice">', $out['html'] );
