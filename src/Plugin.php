@@ -46,12 +46,25 @@ final class Plugin {
 			self::$lifecycle = new Lifecycle();
 			self::$lifecycle->register();
 			add_action( 'admin_init', array( Settings::class, 'register' ) );
+			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );
 		}
 
 		/**
 		 * Fires once the plugin has booted.
 		 */
 		do_action( 'perfnotices_loaded' );
+	}
+
+	/**
+	 * Turn capture on for the signed-in user. Without a user there is nowhere to keep notices, so nothing is captured.
+	 */
+	public static function start_capture(): void {
+		if ( get_current_user_id() < 1 ) {
+			return;
+		}
+		$store = new Store();
+		$store->register();
+		( new HookWatcher( array( $store, 'collect' ) ) )->register();
 	}
 
 	/**

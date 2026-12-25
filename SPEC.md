@@ -181,7 +181,7 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | Setting / stored data | Where stored | Default | Removed on uninstall? |
 | --- | --- | --- | --- |
 | Settings: `show_all` (bool), `keep_errors` (bool), `keep_data` (bool, keep data on uninstall) | option `perfnotices_settings`, autoload no | off, on, off | yes |
-| Held notices per user: id, hash, source, type, sanitised-on-read markup, first seen; max 50, each at most 10 KB (longer ones are cut and marked) | user option `perfnotices_held` (per site; network admin uses the global form) | empty | yes |
+| Held notices per user: id, hash, source, type, sanitised-on-read markup, `url` (the admin screen where it was first held, relative to the admin URL, without `_wpnonce` and `perfnotices_show_all`), first seen; max 50, each at most 10 KB (longer ones are cut and marked); plus an `archive` of the newest 20 dismissed ones, so Restore has their markup | user option `perfnotices_held` (per site; network admin uses the global form) | empty | yes |
 | Dismissed per user: hash, time; max 200, entries older than 90 days dropped | user option `perfnotices_dismissed` | empty | yes |
 | Schema version | option `perfnotices_version`, autoload no | none | yes |
 | Last callbacks seen (for diagnostics): source and hook only | transient `perfnotices_seen`, 1 day | none | yes |

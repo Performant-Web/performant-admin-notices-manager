@@ -18,7 +18,7 @@ const PLUGIN_PATH = 'wp-content/plugins/performant-admin-notices-manager/tests/f
  */
 export function noticeLab( action: 'on' | 'off', slugs: string[] = PLUGINS ): void {
 	if ( action === 'on' ) {
-		const all = [ ...slugs, THEME ].map( ( slug ) => `'${ slug }'` ).join( ', ' );
+		const all = [ ...slugs, THEME ].map( ( slug ) => `"${ slug }"` ).join( ', ' );
 		testsCli( `wp eval 'require "${ PLUGIN_PATH }/notice-lab.php"; perfnotices_lab_install( array( ${ all } ) );'` );
 		testsCli( `wp plugin activate ${ slugs.join( ' ' ) }` );
 		return;
