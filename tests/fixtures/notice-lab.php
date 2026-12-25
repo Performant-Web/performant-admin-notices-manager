@@ -140,4 +140,5 @@ function perfnotices_lab_remove() {
 		perfnotices_lab_delete( perfnotices_lab_target( $slug ) );
 	}
 	delete_site_transient( 'update_core' );
+	delete_option( 'perfnotices_lab_info_text' );
 }
