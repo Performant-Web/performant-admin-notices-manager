@@ -90,7 +90,7 @@ class PanelTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 
-		$this->assertSame( 2, substr_count( $html, '<h2>' ) );
+		$this->assertSame( 4, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch.
 		$this->assertLessThan( strpos( $html, 'plugin-a' ), strpos( $html, 'plugin-b' ) );
 		$this->assertSame( 3, substr_count( $html, 'class="perfnotices-notice"' ) );
 		$this->assertStringContainsString( '3 notices are held.', $html );
@@ -167,5 +167,61 @@ class PanelTest extends WP_UnitTestCase {
 		fwrite( STDERR, sprintf( "\nPanel render, 50 notices: %.1f ms\n", $ms ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Timing is printed for the nightly run.
 
 		$this->assertLessThanOrEqual( 5, $wpdb->num_queries - $before );
+	}
+
+	public function test_recently_dismissed_has_restore_forms_or_says_nothing() {
+		global $wpdb;
+		$user = $this->user();
+		$this->assertStringContainsString( 'Nothing was dismissed recently.', $this->render() );
+
+		$a = $this->notice( 1, 'plugin-a', '<div class="notice"><p>Gone A</p></div>', 100 );
+		$b = $this->notice( 2, 'plugin-a', '<div class="notice"><p>Gone B</p></div>', 200 );
+		update_user_meta(
+			$user,
+			$wpdb->get_blog_prefix() . Store::HELD,
+			array(
+				'notices' => array(),
+				'dropped' => 0,
+				'archive' => array(
+					$a['hash'] => $a,
+					$b['hash'] => $b,
+				),
+				'seen'    => array(),
+			)
+		);
+		update_user_meta(
+			$user,
+			$wpdb->get_blog_prefix() . Store::DISMISSED,
+			array(
+				$a['hash'] => time() - 50,
+				$b['hash'] => time() - 10,
+			)
+		);
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'Recently dismissed', $html );
+		$this->assertStringNotContainsString( 'Nothing was dismissed recently.', $html );
+		$this->assertSame( 2, substr_count( $html, 'value="perfnotices_restore"' ) );
+		$this->assertStringContainsString( 'name="hash" value="' . $a['hash'] . '"', $html );
+		$this->assertStringContainsString( 'Gone B', $html );
+		preg_match( '/name="_wpnonce" value="([^"]+)"/', $html, $m );
+		$this->assertNotFalse( wp_verify_nonce( $m[1], 'perfnotices_restore' ) );
+	}
+
+	public function test_what_we_cannot_catch_is_always_shown() {
+		$this->user();
+		$html = $this->render();
+		$this->assertStringContainsString( 'What we cannot catch', $html );
+		foreach ( array(
+			'Some notices still show on their own screen, because they are not printed where this plugin can collect them:',
+			'Notices printed outside the four notice hooks (for example during admin_init, in admin_head or in the footer).',
+			'Notices added by JavaScript after the page loads.',
+			'Notices in the block editor&#039;s own notice area.',
+			'WordPress&#039;s own update, security and Site Health notices, error notices (unless you change the setting), and the message after your own action stay where they are on purpose.',
+			'To see every notice where it was printed, add ?perfnotices_show_all=1 to the address of any admin screen.',
+		) as $sentence ) {
+			$this->assertStringContainsString( $sentence, $html );
+		}
 	}
 }

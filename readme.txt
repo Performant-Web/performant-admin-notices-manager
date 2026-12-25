@@ -13,15 +13,38 @@ Gathers other plugins' admin notices into one screen with a count, instead of on
 
 Performant Admin Notices Manager is in development and not yet released.
 
+= What it cannot catch =
+
+Some notices still show on their own screen, because they are not printed where this plugin can collect them:
+
+* Notices printed outside the four notice hooks (for example during admin_init, in admin_head or in the footer).
+* Notices added by JavaScript after the page loads.
+* Notices in the block editor's own notice area.
+* WordPress's own update, security and Site Health notices, error notices (unless you change the setting), and the message after your own action stay where they are on purpose.
+
+To see every notice where it was printed, add ?perfnotices_show_all=1 to the address of any admin screen.
+
 == Frequently Asked Questions ==
 
 = Where do the notices go? =
 
 They are held on one screen: Dashboard → Notices. The count and each notice are there, grouped by the plugin or theme that printed them.
 
+= Why do I still see some notices? =
+
+Some notices still show on their own screen, because they are not printed where this plugin can collect them:
+
+* Notices printed outside the four notice hooks (for example during admin_init, in admin_head or in the footer).
+* Notices added by JavaScript after the page loads.
+* Notices in the block editor's own notice area.
+* WordPress's own update, security and Site Health notices, error notices (unless you change the setting), and the message after your own action stay where they are on purpose.
+
+To see every notice where it was printed, add ?perfnotices_show_all=1 to the address of any admin screen.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
+* New: Dashboard → Notices lists recently dismissed notices with Restore, and what the plugin cannot catch.
 * New: Dashboard → Notices shows the held notices grouped by source.
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
