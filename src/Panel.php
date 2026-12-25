@@ -75,6 +75,7 @@ final class Panel {
 		}
 		$this->recently_dismissed( $store->archived( $user_id ) );
 		$this->limits();
+		echo ( new Diagnostics() )->section(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Diagnostics.
 		echo '</div>';
 	}
 

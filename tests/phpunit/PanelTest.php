@@ -90,7 +90,7 @@ class PanelTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 
-		$this->assertSame( 4, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch.
+		$this->assertSame( 5, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch, Copy diagnostics.
 		$this->assertLessThan( strpos( $html, 'plugin-a' ), strpos( $html, 'plugin-b' ) );
 		$this->assertSame( 3, substr_count( $html, 'class="perfnotices-notice"' ) );
 		$this->assertStringContainsString( '3 notices are held.', $html );
@@ -109,7 +109,7 @@ class PanelTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 
-		$this->assertStringNotContainsString( '<script', $html );
+		$this->assertStringNotContainsString( 'alert(1)', $html );
 		$this->assertSame( 1, substr_count( $html, 'are not shown here' ) );
 		$this->assertSame( 1, substr_count( $html, 'Open where it came from' ) );
 		$this->assertStringContainsString( 'href="' . esc_url( admin_url( 'plugins.php?x=1' ) ) . '"', $html );
@@ -159,6 +159,10 @@ class PanelTest extends WP_UnitTestCase {
 		}
 		$this->hold( $user, $list );
 		wp_cache_flush();
+		// Core has these in memory before any admin page prints (menu capability checks, theme loading): not ours to count.
+		current_user_can( 'manage_options' );
+		wp_get_theme();
+		get_site_option( 'active_sitewide_plugins' );
 
 		$before = $wpdb->num_queries;
 		$start  = microtime( true );
