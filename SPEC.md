@@ -175,6 +175,7 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | 14 | `Diagnostics` | C8 block with versions, settings, callbacks seen last | Store |
 | 15 | `Cli` | `wp admin-notices` | Store |
 | 16 | `Lifecycle` | C12: uninstall registry, versioned migrations | none |
+| 17 | `Privacy` | C13: personal-data exporter and eraser for the held and dismissed lists, privacy-policy text | Store |
 
 **Data:**
 
@@ -200,6 +201,7 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | `src/DismissHandler` | F3 | administrator, editor |
 | `src/Cli` | F9 | CLI |
 | `src/Diagnostics`, `src/Lifecycle`, `src/Bootstrap` | F5, F7 | administrator |
+| `src/Privacy` | F7 | administrator |
 
 ## 10. Performance budget
 
@@ -245,7 +247,7 @@ Edge cases to test: a notice with no class; a notice with nested notices; the sa
 ## 13. Privacy, security and outside connections
 
 - **External requests:** none. No feature makes one. No telemetry.
-- **Personal data:** held notices can contain whatever a plugin printed, such as an email address. They live in the user's own user option, are shown only to that user, are included in the WordPress personal-data exporter, and are removed by the eraser and by uninstall (CORE C13). Dismissed entries hold a hash and a time only.
+- **Personal data:** held notices can contain whatever a plugin printed, such as an email address. They live in the user's own user option, are shown only to that user, are included in the WordPress personal-data exporter, and are removed by the eraser and by uninstall (CORE C13). Dismissed entries hold a hash and a time only. The exporter ("Admin notices held for you") gives one item per held and recently dismissed notice (source, type, first seen, status, screen, text), one page per site plus the global list; the eraser deletes every held and dismissed list of the user. Both are hooked on `admin-ajax.php`, where core runs them; nothing else is. A suggested privacy-policy paragraph is added on `admin_init`.
 - **Capability and nonces:** the panel needs `read` and shows only the current user's list. Dismiss and Restore use `admin-post` with a nonce and act only on the current user's lists. Settings need `manage_options`.
 - **Escaping:** held markup is filtered on output with `wp_kses` and an allow list: the tags in `wp_kses_post` plus `button`; no `script`, `form`, `input`, `style`, `iframe`, no event attributes, no `javascript:` links. Everything else printed by us is escaped. Storage keeps the original so the allow list can change.
 - **Why show other plugins' markup at all:** it is what that plugin would have printed to the same user on the same screen.

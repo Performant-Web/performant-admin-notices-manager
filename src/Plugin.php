@@ -34,13 +34,18 @@ final class Plugin {
 	}
 
 	/**
-	 * Hook everything up, once. Outside the admin nothing is hooked, so front-end, REST, cron and AJAX requests pay nothing (SPEC §6.10).
+	 * Hook everything up, once. Outside the admin nothing is hooked, so front-end, REST and cron requests pay nothing; AJAX gets only the privacy exporter and eraser (SPEC §6.10, §13).
 	 */
 	public static function boot(): void {
 		if ( self::$booted ) {
 			return;
 		}
 		self::$booted = true;
+
+		if ( is_admin() ) {
+			// Core runs exporters and erasers through admin-ajax.php: the one thing hooked on AJAX (SPEC §13).
+			( new Privacy() )->register();
+		}
 
 		if ( self::is_admin_request() ) {
 			self::$lifecycle = new Lifecycle();
@@ -50,6 +55,7 @@ final class Plugin {
 			( new Badge() )->register();
 			( new DismissHandler() )->register();
 			( new Diagnostics() )->register();
+			add_action( 'admin_init', array( Privacy::class, 'add_policy_text' ) );
 			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );
 		}
 
