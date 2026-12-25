@@ -8,6 +8,8 @@
 namespace Performant\AdminNoticesManager\Tests;
 
 use Performant\AdminNoticesManager\Lifecycle;
+use Performant\AdminNoticesManager\Plugin;
+use ReflectionProperty;
 use RuntimeException;
 use WP_UnitTestCase;
 
@@ -77,6 +79,11 @@ class LifecycleTest extends WP_UnitTestCase {
 	}
 
 	public function test_hooked_on_admin_init_only() {
+		set_current_screen( 'dashboard' );
+		( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
+		( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
+		Plugin::boot();
+
 		$this->assertNotFalse( has_action( 'admin_init' ) );
 		$found = false;
 		foreach ( $GLOBALS['wp_filter']['admin_init']->callbacks as $callbacks ) {
