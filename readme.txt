@@ -53,10 +53,17 @@ Yes. Pass `--user=<id|login|email>` to the first two (add `--network` for the gl
 
 Open Dashboard → Notices, scroll to Copy diagnostics, and paste that block into your support request. It has versions and settings, and no personal data. Nothing is sent anywhere by the plugin.
 
+== Privacy ==
+
+When a plugin shows an admin notice to a logged-in user, a copy is kept in that user's account so they can read it later on Dashboard → Notices. Notices can contain whatever the plugin printed. Nothing is sent outside this site.
+
+Held notices are included in the WordPress personal-data export (Tools → Export Personal Data) and removed by its eraser (Tools → Erase Personal Data). The plugin suggests a paragraph for your privacy policy under Settings → Privacy.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
+* New: held notices are included in the WordPress personal-data export and removed by its eraser; a privacy-policy paragraph is suggested.
 * New: Dismiss and Restore on Dashboard → Notices work without JavaScript; an identical notice stays dismissed, a changed one is held again.
 * New: Dashboard → Notices lists recently dismissed notices with Restore, and what the plugin cannot catch.
 * New: a count bubble on Dashboard → Notices and on the Dashboard item shows how many notices are held for you; none when nothing is held.

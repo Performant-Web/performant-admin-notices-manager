@@ -44,13 +44,14 @@ class FrontendCostTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $wpdb->num_queries - $before );
 	}
 
-	public function test_ajax_request_hooks_nothing_of_ours_even_in_the_admin() {
+	public function test_ajax_request_captures_nothing_and_hooks_only_the_privacy_tools() {
 		set_current_screen( 'dashboard' );
 		add_filter( 'wp_doing_ajax', '__return_true' );
 
 		Plugin::boot();
 
-		$this->assertSame( array(), $this->hooks_with_our_callbacks() );
+		// Core runs personal-data exporters and erasers through admin-ajax.php (SPEC §13); nothing else of ours, so no capture.
+		$this->assertSame( array( 'wp_privacy_personal_data_exporters', 'wp_privacy_personal_data_erasers' ), $this->hooks_with_our_callbacks() );
 	}
 
 	public function test_rest_request_hooks_nothing_of_ours() {
