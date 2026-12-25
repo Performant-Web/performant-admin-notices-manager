@@ -47,6 +47,7 @@ final class Plugin {
 			self::$lifecycle->register();
 			add_action( 'admin_init', array( Settings::class, 'register' ) );
 			( new Panel() )->register();
+			( new Badge() )->register();
 			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );
 		}
 
