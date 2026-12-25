@@ -41,6 +41,10 @@ Some notices still show on their own screen, because they are not printed where 
 
 To see every notice where it was printed, add ?perfnotices_show_all=1 to the address of any admin screen.
 
+= How do I get help? =
+
+Open Dashboard → Notices, scroll to Copy diagnostics, and paste that block into your support request. It has versions and settings, and no personal data. Nothing is sent anywhere by the plugin.
+
 == Changelog ==
 
 = 0.1.0 =
@@ -50,3 +54,4 @@ To see every notice where it was printed, add ?perfnotices_show_all=1 to the add
 * New: a count bubble on Dashboard → Notices and on the Dashboard item shows how many notices are held for you; none when nothing is held.
 * New: Dashboard → Notices shows the held notices grouped by source.
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
+* New: Copy diagnostics block on Dashboard → Notices and in Site Health → Info, with a warning when another notice manager is active.

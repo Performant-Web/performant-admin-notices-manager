@@ -49,6 +49,7 @@ final class Plugin {
 			( new Panel() )->register();
 			( new Badge() )->register();
 			( new DismissHandler() )->register();
+			( new Diagnostics() )->register();
 			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );
 		}
 
