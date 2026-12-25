@@ -45,6 +45,7 @@ final class Plugin {
 		if ( self::is_admin_request() ) {
 			self::$lifecycle = new Lifecycle();
 			self::$lifecycle->register();
+			add_action( 'admin_init', array( Settings::class, 'register' ) );
 		}
 
 		/**

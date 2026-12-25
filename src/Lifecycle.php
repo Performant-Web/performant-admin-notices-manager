@@ -15,7 +15,7 @@ use Throwable;
 final class Lifecycle {
 
 	public const VERSION_OPTION = 'perfnotices_version';
-	public const SCHEMA_VERSION = 1;
+	public const SCHEMA_VERSION = 2;
 
 	/**
 	 * Version => idempotent callable, ascending.
@@ -32,6 +32,7 @@ final class Lifecycle {
 	public function __construct( ?array $steps = null ) {
 		$this->steps = $steps ?? array(
 			1 => array( $this, 'step_record_version' ),
+			2 => array( $this, 'step_default_settings' ),
 		);
 	}
 
@@ -90,4 +91,11 @@ final class Lifecycle {
 	 * Step 1: only records the version (the loop saves it).
 	 */
 	public function step_record_version(): void {}
+
+	/**
+	 * Step 2: write the default settings only when the option does not exist, so a later deletion is not silently repaired (SPEC F5).
+	 */
+	public function step_default_settings(): void {
+		add_option( Settings::OPTION, Settings::defaults(), '', false );
+	}
 }
