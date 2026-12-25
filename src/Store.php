@@ -121,6 +121,31 @@ final class Store {
 	}
 
 	/**
+	 * Recently dismissed notices that can still be restored, newest dismissal first.
+	 *
+	 * @param int $user_id User.
+	 * @return array<int, array<string, mixed>> Held-entry shape plus `dismissed_at`.
+	 */
+	public function archived( int $user_id ): array {
+		$archive   = $this->load_held( $user_id )['archive'];
+		$dismissed = $this->load_dismissed( $user_id );
+		$out       = array();
+		foreach ( $archive as $hash => $entry ) {
+			if ( isset( $dismissed[ $hash ] ) ) {
+				$entry['dismissed_at'] = $dismissed[ $hash ];
+				$out[]                 = $entry;
+			}
+		}
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return array( $b['dismissed_at'], $a['id'] ) <=> array( $a['dismissed_at'], $b['id'] );
+			}
+		);
+		return array_slice( $out, 0, self::MAX_ARCHIVE );
+	}
+
+	/**
 	 * Dismiss a held notice by id.
 	 *
 	 * @param int    $user_id User.

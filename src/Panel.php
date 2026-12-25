@@ -72,7 +72,59 @@ final class Panel {
 		foreach ( $this->groups( $notices ) as $group ) {
 			$this->group( $group );
 		}
+		$this->recently_dismissed( $store->archived( $user_id ) );
+		$this->limits();
 		echo '</div>';
+	}
+
+	/**
+	 * "Recently dismissed": each entry with Restore (the handler is a separate component).
+	 *
+	 * @param array<int, array<string, mixed>> $entries Archived notices.
+	 */
+	private function recently_dismissed( array $entries ): void {
+		echo '<h2>' . esc_html__( 'Recently dismissed', 'performant-admin-notices-manager' ) . '</h2>';
+		if ( ! $entries ) {
+			echo '<p>' . esc_html__( 'Nothing was dismissed recently.', 'performant-admin-notices-manager' ) . '</p>';
+			return;
+		}
+		foreach ( $entries as $entry ) {
+			$clean = Sanitiser::clean( (string) $entry['markup'] );
+			echo '<div class="perfnotices-dismissed">';
+			echo '<p><strong>' . esc_html( SourceResolver::label( (array) $entry['source'] ) ) . '</strong></p>';
+			echo $this->keep_in_place( $clean['html'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitiser::clean() output.
+			echo '<p class="description">' . esc_html(
+				sprintf(
+					/* translators: %s: date and time. */
+					__( 'Dismissed %s', 'performant-admin-notices-manager' ),
+					wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $entry['dismissed_at'] )
+				)
+			) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo '<input type="hidden" name="action" value="perfnotices_restore">';
+			echo '<input type="hidden" name="hash" value="' . esc_attr( (string) $entry['hash'] ) . '">';
+			wp_nonce_field( 'perfnotices_restore' );
+			submit_button( __( 'Restore', 'performant-admin-notices-manager' ), 'secondary small', '', false );
+			echo '</form></div>';
+		}
+	}
+
+	/**
+	 * "What we cannot catch": always shown, in plain words (the readme says the same).
+	 */
+	private function limits(): void {
+		echo '<h2>' . esc_html__( 'What we cannot catch', 'performant-admin-notices-manager' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Some notices still show on their own screen, because they are not printed where this plugin can collect them:', 'performant-admin-notices-manager' ) . '</p><ul class="ul-disc">';
+		$items = array(
+			__( 'Notices printed outside the four notice hooks (for example during admin_init, in admin_head or in the footer).', 'performant-admin-notices-manager' ),
+			__( 'Notices added by JavaScript after the page loads.', 'performant-admin-notices-manager' ),
+			__( "Notices in the block editor's own notice area.", 'performant-admin-notices-manager' ),
+			__( "WordPress's own update, security and Site Health notices, error notices (unless you change the setting), and the message after your own action stay where they are on purpose.", 'performant-admin-notices-manager' ),
+		);
+		foreach ( $items as $item ) {
+			echo '<li>' . esc_html( $item ) . '</li>';
+		}
+		echo '</ul><p>' . esc_html__( 'To see every notice where it was printed, add ?perfnotices_show_all=1 to the address of any admin screen.', 'performant-admin-notices-manager' ) . '</p>';
 	}
 
 	/**

@@ -237,6 +237,37 @@ class StoreTest extends WP_UnitTestCase {
 		$this->assertFalse( $store->dismiss( $user, 'nope' ) );
 	}
 
+	public function test_archived_lists_dismissed_newest_first_and_skips_forgotten() {
+		global $wpdb;
+		$user         = $this->admin();
+		$this->inline = array( 'One', 'Two', 'Three' );
+		$this->request();
+		$store = new Store();
+		$ids   = array_keys( $store->held( $user ) );
+		foreach ( $ids as $id ) {
+			$store->dismiss( $user, $id );
+		}
+		$key       = $wpdb->get_blog_prefix() . Store::DISMISSED;
+		$dismissed = get_user_meta( $user, $key, true );
+		$hashes    = array_keys( $dismissed );
+		$now       = time();
+		$dismissed = array(
+			$hashes[0] => $now - 300,
+			$hashes[1] => $now - 100,
+			$hashes[2] => $now - 200,
+		);
+		update_user_meta( $user, $key, $dismissed );
+
+		$list = $store->archived( $user );
+		$this->assertSame( array( $hashes[1], $hashes[2], $hashes[0] ), wp_list_pluck( $list, 'hash' ) );
+		$this->assertSame( $now - 100, $list[0]['dismissed_at'] );
+		$this->assertNotEmpty( $list[0]['markup'] );
+
+		unset( $dismissed[ $hashes[1] ] );
+		update_user_meta( $user, $key, $dismissed );
+		$this->assertSame( array( $hashes[2], $hashes[0] ), wp_list_pluck( $store->archived( $user ), 'hash' ) );
+	}
+
 	public function test_cap_dismisses_the_oldest_and_counts_them() {
 		$user = $this->admin();
 		for ( $i = 0; $i < 60; $i++ ) {
