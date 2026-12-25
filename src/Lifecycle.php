@@ -83,7 +83,6 @@ final class Lifecycle {
 		return array(
 			'options'      => array( 'perfnotices_settings', self::VERSION_OPTION ),
 			'user_options' => array( 'perfnotices_held', 'perfnotices_dismissed' ),
-			'transients'   => array( 'perfnotices_seen' ),
 		);
 	}
 

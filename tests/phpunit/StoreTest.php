@@ -159,6 +159,60 @@ class StoreTest extends WP_UnitTestCase {
 		$this->assertLessThanOrEqual( 1, count( $this->queries ) );
 	}
 
+	public function test_repeat_request_costs_one_read_and_seen_is_stored_without_a_transient() {
+		global $wpdb;
+		$user = $this->admin();
+		$this->use_lab();
+		$this->request();
+
+		$seen = ( new Store() )->seen( $user );
+		$this->assertNotEmpty( $seen );
+		$this->assertSame( array( 'source', 'hook' ), array_keys( $seen[0] ) );
+
+		wp_cache_delete( $user, 'user_meta' );
+		wp_load_alloptions();
+		$wpdb->queries = array();
+		$this->request();
+		$this->assertSame( array(), array_values( $this->writes() ) );
+		$this->assertLessThanOrEqual( 1, count( $this->queries ) );
+		$this->assertSame( $seen, ( new Store() )->seen( $user ) );
+		$this->assertFalse( get_option( 'perfnotices_seen' ) );
+		$this->assertFalse( get_transient( 'perfnotices_seen' ) );
+	}
+
+	public function test_a_different_hook_alone_writes_nothing_and_a_new_notice_writes_once_with_seen() {
+		$user         = $this->admin();
+		$this->inline = array( 'First' );
+		$this->request();
+
+		$store = new Store();
+		$store->register();
+		$notice = array_values( $store->held( $user ) )[0];
+		$fresh  = new Store();
+		$fresh->collect( $notice + array( 'hook' => 'user_admin_notices' ) );
+		$this->queries = array();
+		$log           = function ( $sql ) {
+			$this->queries[] = $sql;
+			return $sql;
+		};
+		add_filter( 'query', $log );
+		$fresh->flush();
+		remove_filter( 'query', $log );
+		$this->assertSame( array(), array_values( $this->writes() ) );
+
+		$this->inline = array( 'First', 'Second' );
+		$this->request();
+		$held_writes = array_filter(
+			$this->writes(),
+			static function ( $sql ) {
+				return false !== strpos( $sql, 'perfnotices_held' );
+			}
+		);
+		$this->assertCount( 1, $held_writes );
+		$hooks = wp_list_pluck( ( new Store() )->seen( $user ), 'hook' );
+		$this->assertContains( 'admin_notices', $hooks );
+	}
+
 	public function test_dismissed_reprint_is_not_held_or_printed_changed_one_is_and_restore_works() {
 		$user         = $this->admin();
 		$this->inline = array( 'First' );

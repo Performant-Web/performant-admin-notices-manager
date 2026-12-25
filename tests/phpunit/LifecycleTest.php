@@ -72,7 +72,6 @@ class LifecycleTest extends WP_UnitTestCase {
 			array(
 				'options'      => array( 'perfnotices_settings', 'perfnotices_version' ),
 				'user_options' => array( 'perfnotices_held', 'perfnotices_dismissed' ),
-				'transients'   => array( 'perfnotices_seen' ),
 			),
 			Lifecycle::registry()
 		);
