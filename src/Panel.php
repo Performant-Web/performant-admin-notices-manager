@@ -49,6 +49,7 @@ final class Panel {
 		$dropped = $store->dropped( $user_id );
 
 		echo '<div class="wrap"><h1>' . esc_html__( 'Notices', 'performant-admin-notices-manager' ) . '</h1><hr class="wp-header-end">';
+		settings_errors();
 		$this->done_line();
 		$this->paused_box();
 		if ( ! $notices ) {
@@ -76,6 +77,7 @@ final class Panel {
 		$this->recently_dismissed( $store->archived( $user_id ) );
 		$this->limits();
 		echo ( new Diagnostics() )->section(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Diagnostics.
+		Settings::render_form();
 		echo '</div>';
 	}
 
