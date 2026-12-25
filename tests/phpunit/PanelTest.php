@@ -31,6 +31,8 @@ class PanelTest extends WP_UnitTestCase {
 	public function tear_down() {
 		ShowAll::reset();
 		$_GET = array();
+		// The network-admin test sets the screen; reset it so no later test inherits it.
+		set_current_screen( 'dashboard' );
 		parent::tear_down();
 	}
 
