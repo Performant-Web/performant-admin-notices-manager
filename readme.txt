@@ -46,5 +46,6 @@ To see every notice where it was printed, add ?perfnotices_show_all=1 to the add
 = 0.1.0 =
 * In development.
 * New: Dashboard → Notices lists recently dismissed notices with Restore, and what the plugin cannot catch.
+* New: a count bubble on Dashboard → Notices and on the Dashboard item shows how many notices are held for you; none when nothing is held.
 * New: Dashboard → Notices shows the held notices grouped by source.
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
