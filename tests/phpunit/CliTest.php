@@ -55,15 +55,31 @@ class CliTest extends WP_UnitTestCase {
 		$this->assertSame( 'Later', $rows[1]['text'] );
 	}
 
-	public function test_unknown_id_is_reported_and_nothing_is_dismissed() {
+	public function test_unknown_id_among_known_ids_dismisses_nothing() {
+		$user  = self::factory()->user->create();
+		$known = $this->hold( $user, 'Known', 1000 );
+		$other = $this->hold( $user, 'Other', 2000 );
+		$store = new Store( false );
+
+		$error = ( new Cli() )->dismiss_ids( $store, $user, array( $known, 'nope' ) );
+
+		$this->assertSame( 'No held notice with id nope.', $error );
+		$this->assertSame( 2, $store->count( $user ) );
+		$this->assertSame( array(), $store->dismissed( $user ) );
+		$this->assertArrayHasKey( $known, $store->held( $user ) );
+		$this->assertArrayHasKey( $other, $store->held( $user ) );
+	}
+
+	public function test_same_id_twice_dismisses_it_once() {
 		$user  = self::factory()->user->create();
 		$known = $this->hold( $user, 'Known', 1000 );
 		$store = new Store( false );
-		$cli   = new Cli();
 
-		$this->assertSame( 'nope', $cli->unknown_id( $store, $user, array( $known, 'nope' ) ) );
-		$this->assertNull( $cli->unknown_id( $store, $user, array( $known ) ) );
-		$this->assertSame( 1, $store->count( $user ) );
+		$error = ( new Cli() )->dismiss_ids( $store, $user, array( $known, $known ) );
+
+		$this->assertNull( $error );
+		$this->assertSame( 0, $store->count( $user ) );
+		$this->assertCount( 1, $store->dismissed( $user ) );
 	}
 
 	public function test_show_all_sets_and_clears_keeping_other_keys() {
