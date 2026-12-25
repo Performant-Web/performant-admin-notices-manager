@@ -86,7 +86,7 @@ How these were chosen: the phrases in the competitors' names and descriptions (�
 4. **Never lose a notice silently.** Every notice removed from a screen is in the held list or the dismissed list, and the bubble count equals the held list (F2, F3).
 5. **Never make the count zero when something is held.** If capture fails (an error inside a callback, memory or time), the notice is printed where it was (fail open).
 6. **Never hide an error notice in the default setting** (class `notice-error`; setting "Keep error notices where they are", on by default, F4).
-7. **Never hide the result of the user's own action:** success notices stay in place on a request that is a POST or carries a result parameter (`settings-updated`, `updated`, `message`, `saved`, and the ones core's own screens use for a result: `deleted`, `trashed`, `untrashed`, `activate`, `deactivate`; only the names are read) (F4).
+7. **Never hide the result of the user's own action:** success notices stay in place on a request that is a POST or carries a result parameter (`settings-updated`, `updated`, `message`, `saved`, and the ones core's own screens use for a result: `deleted`, `trashed`, `untrashed`, `activate`, `deactivate`, `update`, `activated`, `activate-multi`, `deactivate-multi`, `locked`, `attached`, `detach`; only the names are read; the list is `KeepInPlaceRules::RESULT_PARAMS`) (F4).
 8. **Never edit, deactivate or change another plugin or its settings** (STANDARDS N9). We change only what a notice callback prints, through its own hook.
 9. **Never send anything off the site.** No telemetry; no outside request of any kind (§13).
 10. **Never add work on the front end** (F8). Nothing is hooked unless `is_admin()`.
@@ -260,7 +260,7 @@ Edge cases to test: a notice with no class; a notice with nested notices; the sa
 
 ## 15. Open questions
 
-1. Which parameters mean "the result of an action" in core's own screens (`updated`, `deleted`, `trashed`, ...) and in the commonly used plugins? §6.7 starts with four. Developer resolves by reading core and testing the fixture.
+1. Which parameters mean "the result of an action" in core's own screens (`updated`, `deleted`, `trashed`, ...) and in the commonly used plugins? Core's screens: resolved by reading WordPress 7.2 (file and line in `KeepInPlaceRules::RESULT_PARAMS`, #25); `saved` is kept from the SPEC though no core screen reads it. Commonly used plugins: still open; the developer tests the fixture.
 2. Which plugins print notices outside the four hooks (on `admin_init`, `admin_head`, footer), and does a short documented list help users? Not tested. Developer resolves with the fixture plus user reports after release.
 3. Whether the callback-removal approach in `HookWatcher` keeps working with plugins that read `$wp_filter` directly. Developer resolves with a test on the three hooks.
 4. Whether a captured notice with a "Dismiss" JavaScript button (`is-dismissible`) should keep its own button in the panel. Start without it; the developer confirms on the fixture.

@@ -126,12 +126,47 @@ class KeepInPlaceTest extends WP_UnitTestCase {
 		$this->assertTrue( KeepInPlaceRules::keeps_notice( $this->notice( 'success' ) ) );
 	}
 
+	public function test_success_not_kept_with_unrelated_parameter() {
+		$_GET['page'] = 'x';
+		$this->assertFalse( KeepInPlaceRules::keeps_notice( $this->notice( 'success' ) ) );
+	}
+
+	/**
+	 * Every parameter that a core screen reads for a result notice (WordPress 7.2, read in the dev image).
+	 *
+	 * @return array<string, array{string}>
+	 */
 	public function result_params() {
 		$params = array();
-		foreach ( KeepInPlaceRules::RESULT_PARAMS as $param ) {
+		foreach ( array(
+			'settings-updated', // template.php:1908.
+			'updated',          // options-head.php:18, edit.php:349, user-edit.php:227.
+			'message',          // edit-form-advanced.php:215, upload.php:125.
+			'saved',            // SPEC §6.7 only: no wp-admin screen reads it.
+			'deleted',          // plugins.php:716, edit.php:351, upload.php:58.
+			'trashed',          // edit.php:352, upload.php:75.
+			'untrashed',        // edit.php:353, upload.php:98.
+			'activate',         // plugins.php:743.
+			'deactivate',       // plugins.php:747.
+			'update',           // users.php:654.
+			'activated',        // themes.php:280.
+			'activate-multi',   // plugins.php:745.
+			'deactivate-multi', // plugins.php:749.
+			'locked',           // edit.php:350.
+			'attached',         // upload.php:24.
+			'detach',           // upload.php:41.
+		) as $param ) {
 			$params[ $param ] = array( $param );
 		}
 		return $params;
+	}
+
+	public function test_result_parameters_are_exactly_the_core_list() {
+		$expected = array_keys( $this->result_params() );
+		$actual   = KeepInPlaceRules::RESULT_PARAMS;
+		sort( $expected );
+		sort( $actual );
+		$this->assertSame( $expected, $actual );
 	}
 
 	public function test_result_parameters_include_spec_four() {
