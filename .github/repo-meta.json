@@ -1,0 +1,12 @@
+{
+	"_note": "The repo's About box, kept in code (factory#317): the description is the plugin's one-liner, identical in README.md, readme.txt and the website's plugin page (website#111). Applied to the repo settings by hand until the repo-meta workflow exists.",
+	"description": "Gathers other plugins' admin notices into one screen with a count, instead of on every page. Core's update and security notices stay where they are.",
+	"homepage": "https://performantweb.com/plugins/admin-notices-manager",
+	"topics": [
+		"wordpress",
+		"wordpress-plugin",
+		"admin-notices",
+		"dashboard",
+		"clean-admin"
+	]
+}
