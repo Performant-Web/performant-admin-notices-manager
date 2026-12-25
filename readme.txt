@@ -13,8 +13,15 @@ Gathers other plugins' admin notices into one screen with a count, instead of on
 
 Performant Admin Notices Manager is in development and not yet released.
 
+== Frequently Asked Questions ==
+
+= Where do the notices go? =
+
+They are held on one screen: Dashboard → Notices. The count and each notice are there, grouped by the plugin or theme that printed them.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
+* New: Dashboard → Notices shows the held notices grouped by source.
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.

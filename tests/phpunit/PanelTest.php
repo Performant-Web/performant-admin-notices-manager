@@ -1,0 +1,171 @@
+<?php
+/**
+ * Panel: the Notices screen.
+ *
+ * @package Performant\AdminNoticesManager
+ */
+
+namespace Performant\AdminNoticesManager\Tests;
+
+use Performant\AdminNoticesManager\Panel;
+use Performant\AdminNoticesManager\Settings;
+use Performant\AdminNoticesManager\ShowAll;
+use Performant\AdminNoticesManager\SourceResolver;
+use Performant\AdminNoticesManager\Store;
+use WP_UnitTestCase;
+
+/**
+ * Covers the held list as rendered.
+ */
+class PanelTest extends WP_UnitTestCase {
+
+	public function set_up() {
+		parent::set_up();
+		update_option( Settings::OPTION, Settings::defaults() );
+		ShowAll::reset();
+		SourceResolver::reset_cache();
+		$_GET = array();
+		set_current_screen( 'dashboard' );
+	}
+
+	public function tear_down() {
+		ShowAll::reset();
+		$_GET = array();
+		parent::tear_down();
+	}
+
+	private function user( $role = 'administrator' ) {
+		$id = self::factory()->user->create( array( 'role' => $role ) );
+		wp_set_current_user( $id );
+		return $id;
+	}
+
+	private function notice( $n, $slug, $markup, $first_seen, $url = 'index.php' ) {
+		$hash = hash( 'sha256', "n$n" . $markup );
+		return array(
+			'id'         => substr( $hash, 0, 12 ),
+			'hash'       => $hash,
+			'source'     => array(
+				'kind' => 'plugin',
+				'slug' => $slug,
+			),
+			'type'       => 'info',
+			'markup'     => $markup,
+			'url'        => $url,
+			'first_seen' => $first_seen,
+			'truncated'  => false,
+		);
+	}
+
+	private function hold( $user_id, array $notices, $dropped = 0 ) {
+		global $wpdb;
+		$list = array();
+		foreach ( $notices as $notice ) {
+			$list[ $notice['id'] ] = $notice;
+		}
+		update_user_meta(
+			$user_id,
+			$wpdb->get_blog_prefix() . Store::HELD,
+			array(
+				'notices' => $list,
+				'dropped' => $dropped,
+				'archive' => array(),
+				'seen'    => array(),
+			)
+		);
+	}
+
+	private function render() {
+		ob_start();
+		( new Panel() )->render();
+		return ob_get_clean();
+	}
+
+	public function test_groups_in_order_of_oldest_notice_with_count_and_dismiss_forms() {
+		$user = $this->user();
+		$a    = $this->notice( 1, 'plugin-b', '<div class="notice"><p>B first</p></div>', 100 );
+		$b    = $this->notice( 2, 'plugin-a', '<div class="notice"><p>A</p></div>', 200 );
+		$c    = $this->notice( 3, 'plugin-b', '<div class="notice"><p>B second</p></div>', 300 );
+		$this->hold( $user, array( $b, $c, $a ) );
+
+		$html = $this->render();
+
+		$this->assertSame( 2, substr_count( $html, '<h2>' ) );
+		$this->assertLessThan( strpos( $html, 'plugin-a' ), strpos( $html, 'plugin-b' ) );
+		$this->assertSame( 3, substr_count( $html, 'class="perfnotices-notice"' ) );
+		$this->assertStringContainsString( '3 notices are held.', $html );
+		$this->assertSame( 3, substr_count( $html, 'value="perfnotices_dismiss"' ) );
+		$this->assertStringContainsString( 'name="id" value="' . $a['id'] . '"', $html );
+		$this->assertStringContainsString( 'name="_wpnonce"', $html );
+		preg_match( '/name="_wpnonce" value="([^"]+)"/', $html, $m );
+		$this->assertNotFalse( wp_verify_nonce( $m[1], 'perfnotices_dismiss' ) );
+	}
+
+	public function test_script_is_removed_and_origin_link_shown_only_then() {
+		$user  = $this->user();
+		$bad   = $this->notice( 1, 'plugin-a', '<div class="notice"><p>Bad</p><script>alert(1)</script></div>', 100, 'plugins.php?x=1' );
+		$plain = $this->notice( 2, 'plugin-a', '<div class="notice"><p>Plain</p></div>', 200 );
+		$this->hold( $user, array( $bad, $plain ) );
+
+		$html = $this->render();
+
+		$this->assertStringNotContainsString( '<script', $html );
+		$this->assertSame( 1, substr_count( $html, 'are not shown here' ) );
+		$this->assertSame( 1, substr_count( $html, 'Open where it came from' ) );
+		$this->assertStringContainsString( 'href="' . esc_url( admin_url( 'plugins.php?x=1' ) ) . '"', $html );
+	}
+
+	public function test_inline_class_added_empty_state_and_dropped_line() {
+		$user = $this->user();
+		$this->assertStringContainsString( 'Nothing is held.', $this->render() );
+
+		$this->hold( $user, array( $this->notice( 1, 'plugin-a', '<div class="notice notice-info is-dismissible"><p>Hi</p></div>', 100 ) ), 10 );
+		$html = $this->render();
+		$this->assertMatchesRegularExpression( '/<div class="[^"]*\binline\b[^"]*"[^>]*><p>Hi/', $html );
+		$this->assertStringContainsString( '10 older notices were dismissed', $html );
+	}
+
+	public function test_paused_box_names_the_cause() {
+		$this->user();
+		$this->assertStringNotContainsString( 'Capture is paused', $this->render() );
+
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'show_all' => true ) ) );
+		ShowAll::reset();
+		$this->assertStringContainsString( 'Show everything is on in the settings below', $this->render() );
+
+		update_option( Settings::OPTION, Settings::defaults() );
+		$_GET['perfnotices_show_all'] = '1';
+		ShowAll::reset();
+		$this->assertStringContainsString( 'perfnotices_show_all=1', $this->render() );
+	}
+
+	public function test_each_user_sees_only_their_own_list() {
+		$admin = $this->user();
+		$this->hold( $admin, array( $this->notice( 1, 'plugin-a', '<div class="notice"><p>Admin only</p></div>', 100 ) ) );
+		$editor = $this->user( 'editor' );
+		$this->hold( $editor, array( $this->notice( 2, 'plugin-a', '<div class="notice"><p>Editor only</p></div>', 100 ) ) );
+
+		$html = $this->render();
+		$this->assertStringContainsString( 'Editor only', $html );
+		$this->assertStringNotContainsString( 'Admin only', $html );
+	}
+
+	public function test_fifty_notices_cost_at_most_five_queries() {
+		global $wpdb;
+		$user = $this->user();
+		$list = array();
+		for ( $i = 0; $i < 50; $i++ ) {
+			$list[] = $this->notice( $i, 'plugin-' . ( $i % 5 ), '<div class="notice"><p>Notice ' . $i . '</p></div>', 100 + $i );
+		}
+		$this->hold( $user, $list );
+		wp_cache_flush();
+
+		$before = $wpdb->num_queries;
+		$start  = microtime( true );
+		$this->render();
+		$ms = ( microtime( true ) - $start ) * 1000;
+		fwrite( STDERR, sprintf( "\nPanel render, 50 notices: %.1f ms\n", $ms ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Timing is printed for the nightly run.
+
+		$this->assertLessThanOrEqual( 5, $wpdb->num_queries - $before );
+	}
+}
