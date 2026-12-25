@@ -57,6 +57,9 @@ final class Capturer {
 	/**
 	 * Close only the buffer opened here, plus any the callback left open on top of it.
 	 *
+	 * A callback that closes a buffer below ours (SPEC §11) cannot be undone: its output goes
+	 * where PHP sends it, and this returns ''. The callbacks after it still run and are captured.
+	 *
 	 * @param int $base Buffer level before ours.
 	 */
 	private function close( int $base ): string {
