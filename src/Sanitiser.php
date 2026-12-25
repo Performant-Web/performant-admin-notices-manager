@@ -35,7 +35,7 @@ final class Sanitiser {
 	public static function clean( string $markup ): array {
 		$allowed = self::allowed_tags();
 		$removed = self::has_removed( $markup, $allowed );
-		$html    = wp_kses( $markup, $allowed, wp_allowed_protocols() );
+		$html    = wp_kses( self::strip_script_urls( $markup ), $allowed, wp_allowed_protocols() );
 		$html    = self::drop_dismissible( $html );
 
 		return array(
@@ -93,16 +93,45 @@ final class Sanitiser {
 	 * @param WP_HTML_Tag_Processor $tags Positioned on an opening tag.
 	 */
 	private static function has_unsafe_attribute( WP_HTML_Tag_Processor $tags ): bool {
-		if ( null !== $tags->get_attribute_names_with_prefix( 'on' ) ) {
+		if ( $tags->get_attribute_names_with_prefix( 'on' ) ) {
 			return true;
 		}
 		foreach ( self::URL_ATTRIBUTES as $name ) {
-			$value = $tags->get_attribute( $name );
-			if ( is_string( $value ) && 1 === preg_match( '/^[\x00-\x20]*javascript:/i', $value ) ) {
+			if ( self::is_script_url( $tags->get_attribute( $name ) ) ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Drops URL attributes that start with javascript:, before wp_kses would keep the rest of the URL.
+	 *
+	 * @param string $markup Captured markup.
+	 */
+	private static function strip_script_urls( string $markup ): string {
+		$tags = new WP_HTML_Tag_Processor( $markup );
+		while ( $tags->next_tag() ) {
+			foreach ( self::URL_ATTRIBUTES as $name ) {
+				if ( self::is_script_url( $tags->get_attribute( $name ) ) ) {
+					$tags->remove_attribute( $name );
+				}
+			}
+		}
+		return $tags->get_updated_html();
+	}
+
+	/**
+	 * Browsers ignore control characters and spaces inside a scheme, so those are removed before the check.
+	 *
+	 * @param string|bool|null $value An attribute value, as WP_HTML_Tag_Processor returns it.
+	 */
+	private static function is_script_url( $value ): bool {
+		if ( ! is_string( $value ) ) {
+			return false;
+		}
+		$scheme = (string) preg_replace( '/[\x00-\x20]+/', '', strtolower( $value ) );
+		return str_starts_with( $scheme, 'javascript:' );
 	}
 
 	/**
@@ -117,7 +146,7 @@ final class Sanitiser {
 			if ( ! is_string( $class ) || ! str_contains( $class, 'is-dismissible' ) ) {
 				continue;
 			}
-			$kept = array_diff( preg_split( '/\s+/', trim( $class ) ) ?: array(), array( 'is-dismissible' ) );
+			$kept = array_diff( (array) preg_split( '/\s+/', trim( $class ) ), array( 'is-dismissible' ) );
 			if ( $kept ) {
 				$tags->set_attribute( 'class', implode( ' ', $kept ) );
 			} else {
