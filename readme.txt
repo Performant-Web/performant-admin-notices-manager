@@ -63,6 +63,7 @@ Held notices are included in the WordPress personal-data export (Tools → Expor
 
 = 0.1.0 =
 * In development.
+* New: deleting the plugin removes its settings and every user's held and dismissed notices on every site, unless "Keep data on uninstall" is ticked on that site.
 * New: held notices are included in the WordPress personal-data export and removed by its eraser; a privacy-policy paragraph is suggested.
 * New: Dismiss and Restore on Dashboard → Notices work without JavaScript; an identical notice stays dismissed, a changed one is held again.
 * New: Dashboard → Notices lists recently dismissed notices with Restore, and what the plugin cannot catch.

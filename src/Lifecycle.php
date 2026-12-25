@@ -87,6 +87,80 @@ final class Lifecycle {
 	}
 
 	/**
+	 * Delete everything in the registry on every site whose "Keep data on uninstall" is off (SPEC §14).
+	 * The global lists (network and user admin) follow the main site's setting. Failures are not caught:
+	 * whatever is left is for the leftover scan to find.
+	 */
+	public static function uninstall(): void {
+		$registry = self::registry();
+		$sites    = is_multisite() ? get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		) : array( get_current_blog_id() );
+
+		foreach ( $sites as $site ) {
+			if ( ! self::keeps_data( (int) $site ) ) {
+				self::on_site( (int) $site, static fn() => self::delete_site_data( $registry ) );
+			}
+		}
+
+		if ( ! self::keeps_data( get_main_site_id() ) ) {
+			foreach ( $registry['user_options'] as $key ) {
+				delete_metadata( 'user', 0, $key, '', true );
+			}
+		}
+	}
+
+	/**
+	 * Whether a site's raw settings hold keep_data === true.
+	 *
+	 * @param int $site Site ID.
+	 */
+	private static function keeps_data( int $site ): bool {
+		$settings = self::on_site( $site, static fn() => get_option( Settings::OPTION ) );
+		return is_array( $settings ) && true === ( $settings['keep_data'] ?? null );
+	}
+
+	/**
+	 * Run a callback on a site; switching exists on multisite only.
+	 *
+	 * @param int      $site     Site ID.
+	 * @param callable $callback Work to do there.
+	 * @return mixed What the callback returns.
+	 */
+	private static function on_site( int $site, callable $callback ) {
+		if ( ! is_multisite() ) {
+			return $callback();
+		}
+		switch_to_blog( $site );
+		try {
+			return $callback();
+		} finally {
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * Delete the current site's options, transients and every user's prefixed user options.
+	 *
+	 * @param array<string, string[]> $registry The registry.
+	 */
+	private static function delete_site_data( array $registry ): void {
+		global $wpdb;
+		foreach ( $registry['options'] as $option ) {
+			delete_option( $option );
+		}
+		foreach ( $registry['transients'] ?? array() as $transient ) {
+			delete_transient( $transient );
+		}
+		foreach ( $registry['user_options'] as $key ) {
+			delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . $key, '', true );
+		}
+	}
+
+	/**
 	 * Step 1: only records the version (the loop saves it).
 	 */
 	public function step_record_version(): void {}
