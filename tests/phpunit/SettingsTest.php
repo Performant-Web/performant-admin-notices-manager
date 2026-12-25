@@ -116,4 +116,25 @@ class SettingsTest extends WP_UnitTestCase {
 			Settings::get()
 		);
 	}
+
+	public function test_form_values_with_only_keep_data_store_the_other_two_false() {
+		$this->assertSame(
+			array(
+				'show_all'    => false,
+				'keep_errors' => false,
+				'keep_data'   => true,
+			),
+			Settings::sanitize( array( 'keep_data' => '1' ) )
+		);
+	}
+
+	public function test_form_renders_defaults_when_option_is_corrupted() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		update_option( Settings::OPTION, 'garbage' );
+		ob_start();
+		Settings::render_form();
+		$html = ob_get_clean();
+		$this->assertMatchesRegularExpression( '/\[keep_errors\]" value="1"\s+checked/', $html );
+		$this->assertDoesNotMatchRegularExpression( '/\[(show_all|keep_data)\]" value="1"\s+checked/', $html );
+	}
 }

@@ -90,7 +90,7 @@ class PanelTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 
-		$this->assertSame( 5, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch, Copy diagnostics.
+		$this->assertSame( 5, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch, Copy diagnostics (Settings has an id).
 		$this->assertLessThan( strpos( $html, 'plugin-a' ), strpos( $html, 'plugin-b' ) );
 		$this->assertSame( 3, substr_count( $html, 'class="perfnotices-notice"' ) );
 		$this->assertStringContainsString( '3 notices are held.', $html );
@@ -227,5 +227,29 @@ class PanelTest extends WP_UnitTestCase {
 		) as $sentence ) {
 			$this->assertStringContainsString( $sentence, $html );
 		}
+	}
+
+	public function test_administrator_sees_the_settings_form() {
+		$this->user();
+		$html = $this->render();
+		$this->assertStringContainsString( 'action="options.php"', $html );
+		$this->assertStringContainsString( "name='option_page' value='perfnotices'", $html );
+		foreach ( array( 'show_all', 'keep_errors', 'keep_data' ) as $key ) {
+			$this->assertStringContainsString( 'name="perfnotices_settings[' . $key . ']"', $html );
+		}
+		$this->assertMatchesRegularExpression( '/name="perfnotices_settings\[keep_errors\]" value="1"\s+checked/', $html );
+		$this->assertDoesNotMatchRegularExpression( '/name="perfnotices_settings\[show_all\]" value="1"\s+checked/', $html );
+	}
+
+	public function test_editor_sees_no_settings_form() {
+		$this->user( 'editor' );
+		$this->assertStringNotContainsString( 'options.php', $this->render() );
+	}
+
+	public function test_network_admin_has_no_settings_form() {
+		$this->user();
+		set_current_screen( 'dashboard-network' );
+		$this->assertTrue( is_network_admin() );
+		$this->assertStringNotContainsString( 'options.php', $this->render() );
 	}
 }
