@@ -14,18 +14,26 @@ final class KeepInPlaceRules {
 
 	/**
 	 * Query parameters that mean "this page is the result of an action" (SPEC §6.7, §15 Q1).
-	 * The first four are the SPEC's; the rest are the ones core's own screens use.
+	 * Each core entry names the core file that reads it for a result notice (WordPress 7.2).
+	 * `saved` stays because the SPEC names it; no wp-admin screen reads it.
 	 */
 	public const RESULT_PARAMS = array(
-		'settings-updated',
-		'updated',
-		'message',
-		'saved',
-		'deleted',
-		'trashed',
-		'untrashed',
-		'activate',
-		'deactivate',
+		'settings-updated', // wp-admin/includes/template.php:1908.
+		'updated',          // wp-admin/options-head.php:18.
+		'message',          // wp-admin/edit-form-advanced.php:215.
+		'saved',            // SPEC §6.7 only.
+		'deleted',          // wp-admin/plugins.php:716.
+		'trashed',          // wp-admin/edit.php:352.
+		'untrashed',        // wp-admin/edit.php:353.
+		'activate',         // wp-admin/plugins.php:743.
+		'deactivate',       // wp-admin/plugins.php:747.
+		'update',           // wp-admin/users.php:654.
+		'activated',        // wp-admin/themes.php:280.
+		'activate-multi',   // wp-admin/plugins.php:745.
+		'deactivate-multi', // wp-admin/plugins.php:749.
+		'locked',           // wp-admin/edit.php:350.
+		'attached',         // wp-admin/upload.php:24.
+		'detach',           // wp-admin/upload.php:41.
 	);
 
 	/**
