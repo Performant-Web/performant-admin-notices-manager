@@ -107,13 +107,16 @@ final class NoticeParser {
 	}
 
 	/**
-	 * Keep a run of text outside any element, unless it is only whitespace.
+	 * Keep a run of text outside any element, unless it is only whitespace and comments.
+	 *
+	 * Comments are not visible output, so a run that holds nothing else is not a notice.
+	 * A kept run is stored unchanged, comments included, because markup is never rewritten.
 	 *
 	 * @param string[] $pieces Pieces so far.
 	 * @param string   $text   The text.
 	 */
 	private static function add_text( array &$pieces, string $text ): void {
-		if ( '' !== trim( $text ) ) {
+		if ( '' !== trim( (string) preg_replace( '/<!--.*?-->/s', '', $text ) ) ) {
 			$pieces[] = $text;
 		}
 	}

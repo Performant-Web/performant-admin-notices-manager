@@ -83,11 +83,50 @@ class NoticeParserTest extends WP_UnitTestCase {
 		$this->assertNotSame( $h, NoticeParser::parse( $a, $other )[0]['hash'] );
 	}
 
+	public function test_top_level_comment_before_notice_is_not_a_notice() {
+		$out = NoticeParser::parse( "<!-- plugin x -->\n<div class=\"notice notice-error\"><p>E</p></div>", self::SRC );
+		$this->assertCount( 1, $out );
+		$this->assertSame( 'error', $out[0]['type'] );
+		$this->assertSame( 'E', $out[0]['text'] );
+	}
+
+	public function test_top_level_comment_after_notice_is_not_a_notice() {
+		$out = NoticeParser::parse( "<div class=\"notice notice-error\"><p>E</p></div>\n<!-- end -->", self::SRC );
+		$this->assertCount( 1, $out );
+		$this->assertSame( 'error', $out[0]['type'] );
+	}
+
+	public function test_top_level_comment_between_notices_is_not_a_notice() {
+		$out = NoticeParser::parse( '<div class="notice notice-error"><p>A</p></div><!-- mid --><div class="notice notice-info"><p>B</p></div>', self::SRC );
+		$this->assertCount( 2, $out );
+		$this->assertSame( 'error', $out[0]['type'] );
+		$this->assertSame( 'info', $out[1]['type'] );
+	}
+
+	public function test_comment_only_output_gives_no_notice() {
+		$this->assertSame( array(), NoticeParser::parse( '<!-- a -->  <!-- b -->', self::SRC ) );
+	}
+
+	public function test_text_around_a_comment_is_kept_byte_for_byte() {
+		$text = 'Text <!-- c --> more';
+		$out  = NoticeParser::parse( $text, self::SRC );
+		$this->assertCount( 1, $out );
+		$this->assertSame( $text, $out[0]['markup'] );
+	}
+
+	public function test_comment_inside_a_notice_stays_in_its_markup() {
+		$html = '<div class="notice notice-error"><!-- in --><p>A</p></div>';
+		$out  = NoticeParser::parse( $html, self::SRC );
+		$this->assertCount( 1, $out );
+		$this->assertSame( $html, $out[0]['markup'] );
+	}
+
 	public function test_invalid_utf8() {
 		$out = NoticeParser::parse( "<div class=\"notice\"><p>Bad \xC3\x28 byte</p></div>", self::SRC );
 		$this->assertCount( 1, $out );
 		$this->assertSame( $out[0]['text'], wp_check_invalid_utf8( $out[0]['text'] ) );
-		$this->assertNotSame( '', $out[0]['text'] );
+		$this->assertStringStartsWith( 'Bad', $out[0]['text'] );
+		$this->assertStringEndsWith( 'byte', $out[0]['text'] );
 	}
 
 	public function test_one_megabyte_notice() {

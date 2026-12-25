@@ -17,3 +17,4 @@ Performant Admin Notices Manager is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
