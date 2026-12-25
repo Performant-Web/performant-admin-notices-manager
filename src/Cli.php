@@ -76,18 +76,43 @@ final class Cli {
 	 * @param array<string, mixed> $assoc Flags.
 	 */
 	public function dismiss( $args, $assoc ): void {
-		$store   = $this->store( $assoc );
-		$user_id = $this->user();
-		$missing = $this->unknown_id( $store, $user_id, $args );
-		if ( null !== $missing ) {
-			WP_CLI::error( 'No held notice with id ' . $missing . '.' );
+		$error = $this->dismiss_ids( $this->store( $assoc ), $this->user(), $args );
+		if ( null !== $error ) {
+			WP_CLI::error( $error );
 		}
-		foreach ( $args as $id ) {
-			if ( ! $store->dismiss( $user_id, (string) $id ) ) {
-				WP_CLI::error( 'Could not dismiss ' . $id . '.' );
+		WP_CLI::success( 'Dismissed ' . count( self::unique_ids( $args ) ) . ' notice(s).' );
+	}
+
+	/**
+	 * Dismisses every id, or none: all ids are checked first, and a repeated id counts once.
+	 *
+	 * @param Store              $store   Store.
+	 * @param int                $user_id User.
+	 * @param array<int, string> $ids     Ids.
+	 * @return string|null Null on success, otherwise the error message.
+	 */
+	public function dismiss_ids( Store $store, int $user_id, array $ids ): ?string {
+		$ids     = self::unique_ids( $ids );
+		$missing = $this->unknown_id( $store, $user_id, $ids );
+		if ( null !== $missing ) {
+			return 'No held notice with id ' . $missing . '.';
+		}
+		foreach ( $ids as $id ) {
+			if ( ! $store->dismiss( $user_id, $id ) ) {
+				return 'Could not dismiss ' . $id . '.';
 			}
 		}
-		WP_CLI::success( 'Dismissed ' . count( $args ) . ' notice(s).' );
+		return null;
+	}
+
+	/**
+	 * The ids as strings, each once, in the order given.
+	 *
+	 * @param array<int|string, mixed> $ids Ids.
+	 * @return array<int, string>
+	 */
+	private static function unique_ids( array $ids ): array {
+		return array_values( array_unique( array_map( 'strval', $ids ) ) );
 	}
 
 	/**

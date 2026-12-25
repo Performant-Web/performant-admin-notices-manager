@@ -72,3 +72,4 @@ Held notices are included in the WordPress personal-data export (Tools → Expor
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
 * New: WP-CLI: `wp admin-notices list`, `dismiss` and `show-all`.
 * New: Copy diagnostics block on Dashboard → Notices and in Site Health → Info, with a warning when another notice manager is active.
+* Fix: wp admin-notices dismiss with the same id twice dismisses it once and succeeds.
