@@ -20,6 +20,20 @@ final class Plugin {
 	private static bool $booted = false;
 
 	/**
+	 * The lifecycle component.
+	 *
+	 * @var Lifecycle|null
+	 */
+	private static ?Lifecycle $lifecycle = null;
+
+	/**
+	 * Activation hook callback.
+	 */
+	public static function activate(): void {
+		( self::$lifecycle ?? new Lifecycle() )->activate();
+	}
+
+	/**
 	 * Hook everything up, once.
 	 */
 	public static function boot(): void {
@@ -27,6 +41,9 @@ final class Plugin {
 			return;
 		}
 		self::$booted = true;
+
+		self::$lifecycle = new Lifecycle();
+		self::$lifecycle->register();
 
 		/**
 		 * Fires once the plugin has booted.

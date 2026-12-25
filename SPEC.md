@@ -183,6 +183,7 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | Settings: `show_all` (bool), `keep_errors` (bool) | option `perfnotices_settings`, autoload no | off, on | yes |
 | Held notices per user: id, hash, source, type, sanitised-on-read markup, first seen; max 50, each at most 10 KB (longer ones are cut and marked) | user option `perfnotices_held` (per site; network admin uses the global form) | empty | yes |
 | Dismissed per user: hash, time; max 200, entries older than 90 days dropped | user option `perfnotices_dismissed` | empty | yes |
+| Schema version | option `perfnotices_version`, autoload no | none | yes |
 | Last callbacks seen (for diagnostics): source and hook only | transient `perfnotices_seen`, 1 day | none | yes |
 
 **Hooks and REST:** no REST routes. `admin-post` actions `perfnotices_dismiss`, `perfnotices_restore` (nonce and `read`; each acts only on the current user's own list). Filters: `perfnotices_keep_in_place` (bool, callback, hook) so a developer can keep a notice visible; `perfnotices_sources` for attribution.
