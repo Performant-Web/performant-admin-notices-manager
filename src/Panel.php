@@ -26,11 +26,11 @@ final class Panel {
 	}
 
 	/**
-	 * Dashboard → Notices. No top-level menu and no admin-bar item (SPEC §6.1).
+	 * Notices under Dashboard or Tools (Placement). No top-level menu and no admin-bar item (SPEC §6.1).
 	 */
 	public function add_page(): void {
 		add_submenu_page(
-			'index.php',
+			Placement::parent(),
 			__( 'Notices', 'performant-admin-notices-manager' ),
 			__( 'Notices', 'performant-admin-notices-manager' ),
 			'read',
