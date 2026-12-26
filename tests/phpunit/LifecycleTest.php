@@ -130,4 +130,21 @@ class LifecycleTest extends WP_UnitTestCase {
 			}
 		}
 	}
+
+	public function test_step_four_records_version_and_changes_no_stored_value() {
+		$settings = array(
+			'show_all'    => false,
+			'keep_errors' => true,
+			'keep_data'   => false,
+			'order'       => 'newest',
+		);
+		update_option( \Performant\AdminNoticesManager\Settings::OPTION, $settings );
+		update_option( Lifecycle::VERSION_OPTION, 3 );
+		( new Lifecycle() )->maybe_migrate();
+		$this->assertSame( 4, (int) get_option( Lifecycle::VERSION_OPTION ) );
+		$this->assertSame( $settings, get_option( \Performant\AdminNoticesManager\Settings::OPTION ) );
+		( new Lifecycle() )->maybe_migrate();
+		$this->assertSame( 4, (int) get_option( Lifecycle::VERSION_OPTION ) );
+		$this->assertSame( $settings, get_option( \Performant\AdminNoticesManager\Settings::OPTION ) );
+	}
 }
