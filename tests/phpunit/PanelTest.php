@@ -163,7 +163,7 @@ class PanelTest extends WP_UnitTestCase {
 		wp_cache_flush();
 		// Core has these in memory before any admin page prints (menu capability checks, theme loading): not ours to count.
 		// The real-request proof, with no warm-up, is "our panel with 50 held notices: ≤ 5 queries of ours" in
-		// tests/e2e/org/frontend-zero.spec.ts, which counts only the queries our classes make.
+		// tests/e2e/org/panel-budget.spec.ts, which counts only the queries our classes make.
 		current_user_can( 'manage_options' );
 		wp_get_theme();
 		get_site_option( 'active_sitewide_plugins' );

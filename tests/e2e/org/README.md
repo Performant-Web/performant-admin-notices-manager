@@ -11,6 +11,7 @@ The shared end-to-end tests every Performant plugin runs. They encode the factor
 | `security.spec.ts` | every entry point of ours refuses anonymous users, subscribers and missing or wrong nonces | present; no entry point yet, and a new one fails the spec until it is added |
 | `autoload.spec.ts` | autoloaded options grow by at most 2 KB from before a first activation to after the main flow | present |
 | `frontend-zero.spec.ts` | no added front-end queries; time recorded, not gated (row 109) | present |
+| `panel-budget.spec.ts` | our panel with 50 held notices: median ≤ 5 queries of ours over 10 real requests (SPEC §10); time recorded, not gated | present; this plugin's own, not a shared org spec |
 | `textdomain.spec.ts` | no early text-domain loading notices in a non-English locale; our screen's heading translated | with the first screen |
 | `a11y.spec.ts` | axe-core on each of our screens: no serious or critical violations | with the first screen |
 | `admin-visual.spec.ts` | screenshots of our screens, left-to-right and right-to-left | with the first screen |
