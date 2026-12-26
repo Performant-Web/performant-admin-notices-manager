@@ -2,13 +2,13 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Org pain suite, menus (QUALITY §3, SPEC §9): the admin menu with the plugin active differs
-// from the menu without it by exactly the entries SPEC §9 declares, none until the plugin has its
-// screen: the PR that adds it puts its entry in OURS. Entries are compared by link, so update counts and other badges in their labels don't matter.
+// from the menu without it by exactly the entries SPEC §9 declares. Dashboard → Notices (#44) is the
+// only one; the PR that adds another puts its entry in OURS. Entries are compared by link, so update counts and other badges in their labels don't matter.
 const PLUGIN = 'performant-admin-notices-manager/performant-admin-notices-manager';
 
 type Entry = { key: string; label: string };
 
-const OURS: Entry[] = [];
+const OURS: Entry[] = [ { key: 'index.php → index.php?page=perfnotices', label: 'Notices' } ];
 
 async function menuSnapshot( page: Page ): Promise< Entry[] > {
 	await page.goto( '/wp-admin/index.php' );
