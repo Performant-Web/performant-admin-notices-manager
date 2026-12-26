@@ -142,6 +142,9 @@ final class Diagnostics {
 			'Settings'                               => Settings::is_valid()
 				? 'show_all=' . $yes_no( $settings['show_all'] ) . ', keep_errors=' . $yes_no( $settings['keep_errors'] ) . ', keep_data=' . $yes_no( $settings['keep_data'] )
 				: 'settings unreadable',
+			'Source rules'                           => $this->source_rules_text(),
+			'Roles collected'                        => $this->roles_text(),
+			'Placement'                              => $this->placement_text(),
 			'Show everything'                        => $reason ?? 'off',
 			'Held notices'                           => (string) $store->count( $user_id ),
 			'Dropped notices'                        => (string) $store->dropped( $user_id ),
@@ -150,6 +153,36 @@ final class Diagnostics {
 			'Other notice managers active'           => $this->other_managers() ? implode( '; ', $this->other_managers() ) : 'none',
 			'Callbacks taken off on the last change' => $this->seen( $store, $user_id ),
 		);
+	}
+
+	/**
+	 * "none", or "N kept in place: plugin:a, theme:b" with the keys sorted.
+	 */
+	private function source_rules_text(): string {
+		$keys = array_keys( Settings::v02()['source_rules'] );
+		if ( ! $keys ) {
+			return 'none';
+		}
+		sort( $keys );
+		return count( $keys ) . ' kept in place: ' . implode( ', ', $keys );
+	}
+
+	/**
+	 * The role slugs whose notices are collected, sorted.
+	 */
+	private function roles_text(): string {
+		$roles = array_values( (array) Settings::v02()['capture_roles'] );
+		sort( $roles );
+		return implode( ', ', $roles );
+	}
+
+	/**
+	 * The three placement choices as they are used after validation.
+	 */
+	private function placement_text(): string {
+		return 'menu_parent=' . Placement::parent()
+			. ', bubble_parent=' . ( Placement::bubble_on_parent() ? 'yes' : 'no' )
+			. ', order=' . Placement::order();
 	}
 
 	/**
