@@ -159,6 +159,8 @@ class SettingsTest extends WP_UnitTestCase {
 			'unknown'     => array( 'rule' => 'keep' ),
 			'theme:other' => array( 'rule' => 'collect' ),
 		);
+		// Store the invalid values raw: without this, update_option() may run sanitize() on write and the read check would prove nothing.
+		remove_all_filters( 'sanitize_option_' . Settings::OPTION );
 		update_option(
 			Settings::OPTION,
 			array(
@@ -172,6 +174,9 @@ class SettingsTest extends WP_UnitTestCase {
 				'order'         => 'oldest',
 			)
 		);
+		$raw = get_option( Settings::OPTION );
+		$this->assertSame( 'edit.php', $raw['menu_parent'], 'The stored value must still be invalid, or the read check tests nothing.' );
+		$this->assertSame( 'oldest', $raw['order'], 'The stored value must still be invalid, or the read check tests nothing.' );
 		$v = Settings::v02();
 		$this->assertSame(
 			array(
