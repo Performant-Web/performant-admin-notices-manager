@@ -54,7 +54,7 @@ export function perfHarness( action: 'on' | 'off' ): void {
 }
 
 /** The harness's samples so far, keyed by request URI, then emptied. */
-export function perfSamples(): Record< string, { queries: number; query_ms: number; memory: number; total_ms: number }[] > {
+export function perfSamples(): Record< string, { queries: number; ours: number; query_ms: number; memory: number; total_ms: number }[] > {
 	const json = testsCli( 'cat wp-content/perfnotices-perf.json 2>/dev/null || true; rm -f wp-content/perfnotices-perf.json' );
 	return json.trim() ? JSON.parse( json ) : {};
 }
