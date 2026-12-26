@@ -264,7 +264,7 @@ final class Settings {
 	 * @param mixed $value Raw value.
 	 * @return array<int, string>
 	 */
-	private static function valid_roles( $value ): array {
+	public static function valid_roles( $value ): array {
 		$known = array_keys( wp_roles()->get_names() );
 		if ( ! is_array( $value ) ) {
 			return $known;

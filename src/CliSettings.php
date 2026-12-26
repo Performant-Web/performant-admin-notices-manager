@@ -45,7 +45,7 @@ final class CliSettings {
 				'label' => $this->source_label( $source ),
 			);
 		}
-		$this->save( 'source_rules', $rules );
+		$this->save( 'source_rules', Settings::valid_rules( $rules ) );
 		return null;
 	}
 
@@ -66,7 +66,7 @@ final class CliSettings {
 				return 'No such role: ' . $role . '.';
 			}
 		}
-		$this->save( 'capture_roles', array_values( array_unique( array_merge( $roles, array( 'administrator' ) ) ) ) );
+		$this->save( 'capture_roles', Settings::valid_roles( $roles ) );
 		return null;
 	}
 
