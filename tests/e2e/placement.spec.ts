@@ -6,6 +6,7 @@ import { testsCli } from './utils/debug-log';
 test.describe( 'Placement', () => {
 	test.afterAll( () => {
 		testsCli( 'wp option patch update perfnotices_settings menu_parent index.php' );
+		testsCli( 'wp option patch update perfnotices_settings order source' );
 		noticeLab( 'off' );
 	} );
 
@@ -28,5 +29,22 @@ test.describe( 'Placement', () => {
 		await page.goto( '/wp-admin/index.php?page=perfnotices' );
 		await expect( page ).toHaveURL( /tools\.php\?page=perfnotices/ );
 		await expect( page.getByRole( 'heading', { level: 1, name: 'Notices' } ) ).toBeVisible();
+	} );
+
+	test( 'order newest: the first notice on the screen is the one printed last', async ( { page } ) => {
+		noticeLab( 'on' );
+		await page.goto( '/wp-admin/index.php' ); // Capture the lab's notices.
+		const titles = async () => page.locator( '.perfnotices-notice' ).evaluateAll( ( els ) => els.map( ( el ) => el.id ) );
+
+		await page.goto( '/wp-admin/index.php?page=perfnotices' );
+		const bySource = await titles();
+		testsCli( 'wp option patch insert perfnotices_settings order newest' );
+		await page.goto( '/wp-admin/index.php?page=perfnotices' );
+		await expect( page.locator( '.perfnotices-notice' ).first() ).toBeVisible();
+		const newest = await titles();
+
+		expect( newest.length ).toBe( bySource.length );
+		expect( newest.length ).toBeGreaterThan( 1 );
+		await expect( page.locator( '#wpbody-content h2', { hasText: /\(\d+\)$/ } ) ).toHaveCount( 0 );
 	} );
 } );

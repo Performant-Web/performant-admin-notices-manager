@@ -67,6 +67,45 @@ class CountInvariantTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_count_matches_the_held_list_under_every_placement_order_rule_and_role() {
+		mt_srand( 20260202 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_seeding_mt_srand -- Fixed seed.
+		$roles = array( 'administrator', 'editor', 'author', 'subscriber' );
+		for ( $run = 0; $run < 24; $run++ ) {
+			$ticked = array_values( array_filter( $roles, static fn() => (bool) mt_rand( 0, 1 ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_mt_rand -- Seeded.
+			update_option(
+				Settings::OPTION,
+				array_merge(
+					Settings::defaults(),
+					array(
+						'menu_parent'   => 0 === $run % 2 ? 'index.php' : 'tools.php',
+						'bubble_parent' => 0 === intdiv( $run, 2 ) % 2,
+						'order'         => 0 === intdiv( $run, 4 ) % 2 ? 'source' : 'newest',
+						'source_rules'  => mt_rand( 0, 1 ) ? array( // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_mt_rand -- Seeded.
+							'plugin:some-other-plugin' => array(
+								'rule'  => 'keep',
+								'label' => '',
+							),
+						) : array(),
+						'capture_roles' => $ticked,
+					)
+				)
+			);
+			$role = $roles[ $run % 4 ];
+			$user = self::factory()->user->create( array( 'role' => $role ) );
+			wp_set_current_user( $user );
+			$texts = array();
+			$total = mt_rand( 1, 20 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_mt_rand -- Seeded.
+			for ( $i = 0; $i < $total; $i++ ) {
+				$texts[] = array( 'info', "Run $run notice $i" );
+			}
+			$store   = new Store();
+			$out     = $this->request( $texts );
+			$printed = substr_count( $out, 'class="notice notice-' );
+			$this->assertSame( $store->count( $user ), count( $store->held( $user ) ), "run $run" );
+			$this->assertSame( $total, $store->count( $user ) + $printed + count( $store->dismissed( $user ) ), "run $run" );
+		}
+	}
+
 	/**
 	 * One admin request that prints the given notices.
 	 *
