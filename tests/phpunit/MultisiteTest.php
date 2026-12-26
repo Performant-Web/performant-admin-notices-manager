@@ -318,7 +318,11 @@ class MultisiteTest extends WP_UnitTestCase {
 
 		switch_to_blog( $this->site_a );
 		set_current_screen( 'dashboard-network' );
+		$this->assertTrue( is_network_admin(), 'The network screen must make is_network_admin() true, or the defaults check below proves nothing.' );
 		$this->assertSame( array(), Settings::v02()['source_rules'] );
+		set_current_screen( 'dashboard' );
+		$this->assertFalse( is_network_admin() );
+		$this->assertSame( $rules, Settings::v02()['source_rules'], 'The stored rule must read back once the screen is no longer network admin.' );
 		restore_current_blog();
 		set_current_screen( 'dashboard' );
 	}
