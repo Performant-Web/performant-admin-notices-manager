@@ -240,7 +240,7 @@ final class Settings {
 	 * @param mixed $value Raw value.
 	 * @return array<string, array{rule: string, label: string}>
 	 */
-	private static function valid_rules( $value ): array {
+	public static function valid_rules( $value ): array {
 		if ( ! is_array( $value ) ) {
 			return array();
 		}

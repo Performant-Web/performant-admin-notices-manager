@@ -53,6 +53,9 @@ final class KeepInPlaceRules {
 		if ( 'plugin' === $kind['kind'] && 'performant-admin-notices-manager' === $kind['slug'] ) {
 			return true;
 		}
+		if ( SourceRules::keeps( $kind ) ) {
+			return true;
+		}
 		return true === apply_filters( 'perfnotices_keep_in_place', false, $callback, $hook );
 	}
 
