@@ -9,6 +9,7 @@ namespace Performant\AdminNoticesManager\Tests;
 
 use Performant\AdminNoticesManager\Lifecycle;
 use Performant\AdminNoticesManager\Plugin;
+use Performant\AdminNoticesManager\Settings;
 use ReflectionProperty;
 use RuntimeException;
 use WP_UnitTestCase;
@@ -36,6 +37,32 @@ class LifecycleTest extends WP_UnitTestCase {
 		$lifecycle = new Lifecycle();
 		$lifecycle->maybe_migrate();
 		$before = $wpdb->num_queries;
+		$lifecycle->maybe_migrate();
+		$this->assertLessThanOrEqual( 1, $wpdb->num_queries - $before );
+	}
+
+	public function test_step_3_autoloads_existing_rows() {
+		global $wpdb;
+		$stored = array( 'keep_data' => true );
+		update_option( Settings::OPTION, $stored, false );
+		update_option( Lifecycle::VERSION_OPTION, 2, false );
+		$autoload_of = static fn( string $name ) => $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL -- Reading autoload in a test.
+
+		$this->assertNotContains( $autoload_of( Settings::OPTION ), array( 'yes', 'on', 'auto' ) );
+		$this->assertNotContains( $autoload_of( Lifecycle::VERSION_OPTION ), array( 'yes', 'on', 'auto' ) );
+
+		( new Lifecycle() )->maybe_migrate();
+
+		$this->assertContains( $autoload_of( Settings::OPTION ), array( 'yes', 'on', 'auto' ) );
+		$this->assertContains( $autoload_of( Lifecycle::VERSION_OPTION ), array( 'yes', 'on', 'auto' ) );
+		$alloptions = wp_load_alloptions();
+		$this->assertArrayHasKey( Settings::OPTION, $alloptions );
+		$this->assertArrayHasKey( Lifecycle::VERSION_OPTION, $alloptions );
+		$this->assertSame( $stored, get_option( Settings::OPTION ) );
+		$this->assertSame( Lifecycle::SCHEMA_VERSION, (int) get_option( Lifecycle::VERSION_OPTION ) );
+
+		$lifecycle = new Lifecycle();
+		$before    = $wpdb->num_queries;
 		$lifecycle->maybe_migrate();
 		$this->assertLessThanOrEqual( 1, $wpdb->num_queries - $before );
 	}
