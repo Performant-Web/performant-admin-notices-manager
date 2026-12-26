@@ -7,7 +7,9 @@
 
 namespace Performant\AdminNoticesManager\Tests;
 
+use Performant\AdminNoticesManager\Badge;
 use Performant\AdminNoticesManager\HookWatcher;
+use Performant\AdminNoticesManager\Panel;
 use Performant\AdminNoticesManager\Plugin;
 use Performant\AdminNoticesManager\RoleRules;
 use Performant\AdminNoticesManager\Settings;
@@ -33,12 +35,49 @@ class RoleRulesTest extends WP_UnitTestCase {
 		$this->ticked( array( 'administrator', 'editor', 'author' ) );
 		perfnotices_lab_install( array( 'fixture-notice-info' ) );
 		set_current_screen( 'dashboard' );
+		// The menu globals are how core builds the admin menu; the bubble tests need them set up directly.
+		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['menu']    = array(
+			array( 'Dashboard', 'read', 'index.php', '', 'menu-top menu-icon-dashboard', 'menu-dashboard', 'dashicons-dashboard' ),
+		);
+		$GLOBALS['submenu'] = array();
+		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 	}
 
 	public function tear_down() {
 		perfnotices_lab_remove();
 		ShowAll::reset();
+		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
+		$GLOBALS['menu']    = array();
+		$GLOBALS['submenu'] = array();
+		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
 		parent::tear_down();
+	}
+
+	/**
+	 * Build the menu as core does, then let Badge put its bubble on it.
+	 */
+	private function build_menu_with_bubble() {
+		( new Panel() )->add_page();
+		( new Badge() )->add_bubble();
+	}
+
+	private function submenu_title() {
+		foreach ( $GLOBALS['submenu']['index.php'] ?? array() as $item ) {
+			if ( Panel::SLUG === ( $item[2] ?? '' ) ) {
+				return $item[0];
+			}
+		}
+		return '';
+	}
+
+	private function dashboard_title() {
+		foreach ( $GLOBALS['menu'] as $item ) {
+			if ( 'index.php' === ( $item[2] ?? '' ) ) {
+				return $item[0];
+			}
+		}
+		return '';
 	}
 
 	private function ticked( array $roles ) {
@@ -92,6 +131,27 @@ class RoleRulesTest extends WP_UnitTestCase {
 		$this->assertSame( 0, ( new Store() )->count( $id ) );
 	}
 
+	public function test_unticked_editor_gets_no_bubble_after_a_request_with_the_lab_notices() {
+		$this->ticked( array( 'administrator' ) );
+		$this->user( 'editor' );
+		$this->request();
+		$this->build_menu_with_bubble();
+
+		$this->assertStringNotContainsString( 'perfnotices-bubble', $this->submenu_title() );
+		$this->assertStringNotContainsString( 'perfnotices-bubble', $this->dashboard_title() );
+	}
+
+	public function test_unticked_editor_with_a_held_list_sees_the_count_on_both_items() {
+		$this->user( 'editor' );
+		$this->request();
+		$this->ticked( array( 'administrator' ) );
+		$this->request();
+		$this->build_menu_with_bubble();
+
+		$this->assertStringContainsString( 'count-1', $this->submenu_title() );
+		$this->assertStringContainsString( 'count-1', $this->dashboard_title() );
+	}
+
 	public function test_any_ticked_role_wins() {
 		$this->ticked( array( 'author' ) );
 		$id = self::factory()->user->create( array( 'role' => 'editor' ) );
@@ -136,6 +196,20 @@ class RoleRulesTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $store->count( $id ) );
 		$this->assertTrue( $store->restore( $id, $held[0]['hash'] ) );
 		$this->assertSame( 1, $store->count( $id ) );
+	}
+
+	/**
+	 * Multisite only: a super admin is collected even when their role on this site is not ticked.
+	 */
+	public function test_super_admin_is_on_even_when_their_role_is_unticked() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Super admins exist only on multisite; the multisite run covers this.' );
+		}
+		$this->ticked( array( 'administrator' ) );
+		$id = $this->user( 'editor' );
+		$this->assertFalse( RoleRules::collects_for( $id ) );
+		grant_super_admin( $id );
+		$this->assertTrue( RoleRules::collects_for( $id ) );
 	}
 
 	public function test_filter_non_bool_is_ignored_and_false_turns_collection_off() {

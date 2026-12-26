@@ -120,6 +120,43 @@ class ShowAllTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * With the editor ticked, show-all by the setting still prints everything for them and captures nothing.
+	 * Unlike the unticked case above, capture is registered here, so HookWatcher's show-all check is what is exercised.
+	 */
+	public function test_show_all_with_a_ticked_editor_prints_everything_and_captures_nothing() {
+		require_once dirname( __DIR__ ) . '/fixtures/notice-lab.php';
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- Firing core's hooks to exercise the fixtures.
+		deactivate_plugins( 'performant-admin-notices-manager/performant-admin-notices-manager.php' );
+		perfnotices_lab_install( array( 'fixture-notice-info' ) );
+		set_current_screen( 'dashboard' );
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'capture_roles' => array( 'administrator', 'editor' ),
+					'show_all'      => true,
+				)
+			)
+		);
+		ShowAll::reset();
+		$id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		wp_set_current_user( $id );
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'all_admin_notices' );
+		perfnotices_lab_load( array( 'fixture-notice-info' ) );
+		\Performant\AdminNoticesManager\Plugin::start_capture();
+		ob_start();
+		do_action( 'admin_notices' );
+		do_action( 'all_admin_notices' );
+		$out = ob_get_clean();
+		$this->assertStringContainsString( 'Fixture info notice', $out );
+		$this->assertSame( 0, ( new \Performant\AdminNoticesManager\Store() )->count( $id ) );
+		perfnotices_lab_remove();
+		// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals
+	}
+
+	/**
 	 * The constant beats every other cause.
 	 *
 	 * @runInSeparateProcess
