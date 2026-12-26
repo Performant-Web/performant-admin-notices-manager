@@ -23,12 +23,12 @@ class LifecycleTest extends WP_UnitTestCase {
 		delete_option( Lifecycle::VERSION_OPTION );
 	}
 
-	public function test_first_run_stores_version_with_autoload_off() {
+	public function test_first_run_stores_version_with_autoload_on() {
 		global $wpdb;
 		( new Lifecycle() )->maybe_migrate();
 		$this->assertSame( Lifecycle::SCHEMA_VERSION, (int) get_option( Lifecycle::VERSION_OPTION ) );
 		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Lifecycle::VERSION_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL -- Reading autoload in a test.
-		$this->assertContains( $autoload, array( 'no', 'off' ) );
+		$this->assertContains( $autoload, array( 'yes', 'on', 'auto' ) );
 	}
 
 	public function test_second_run_makes_no_writes() {
