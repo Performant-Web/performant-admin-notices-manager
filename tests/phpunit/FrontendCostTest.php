@@ -7,7 +7,11 @@
 
 namespace Performant\AdminNoticesManager\Tests;
 
+use Performant\AdminNoticesManager\Placement;
 use Performant\AdminNoticesManager\Plugin;
+use Performant\AdminNoticesManager\RoleRules;
+use Performant\AdminNoticesManager\SettingsForm;
+use Performant\AdminNoticesManager\SourceRules;
 use ReflectionException;
 use ReflectionFunction;
 use ReflectionMethod;
@@ -62,6 +66,23 @@ class FrontendCostTest extends WP_UnitTestCase {
 		Plugin::boot();
 
 		$this->assertSame( array(), $this->hooks_with_our_callbacks() );
+	}
+
+	/**
+	 * The v0.2 settings classes are not loaded on a front-end request. Separate process: other tests in this run load them.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_front_end_request_loads_none_of_the_v02_settings_classes() {
+		$this->go_to( home_url( '/' ) );
+		set_current_screen( 'front' );
+
+		Plugin::boot();
+
+		foreach ( array( SourceRules::class, RoleRules::class, Placement::class, SettingsForm::class ) as $class ) {
+			$this->assertFalse( class_exists( $class, false ), "$class is loaded on the front end" );
+		}
 	}
 
 	public function test_boot_still_announces_itself_on_the_front_end() {

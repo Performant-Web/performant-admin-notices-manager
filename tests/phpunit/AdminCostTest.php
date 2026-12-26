@@ -11,6 +11,7 @@ use Performant\AdminNoticesManager\HookWatcher;
 use Performant\AdminNoticesManager\Settings;
 use Performant\AdminNoticesManager\ShowAll;
 use Performant\AdminNoticesManager\SourceResolver;
+use Performant\AdminNoticesManager\SourceRules;
 use Performant\AdminNoticesManager\Store;
 use WP_UnitTestCase;
 
@@ -175,6 +176,43 @@ class AdminCostTest extends WP_UnitTestCase {
 
 	public function test_repeat_request_with_the_same_notices_costs_at_most_one_query_and_no_writes() {
 		$user = get_current_user_id();
+		$this->request();
+
+		wp_cache_delete( $user, 'user_meta' );
+		$this->request();
+		$this->assertLessThanOrEqual( 1, count( $this->queries ) );
+		$this->assertSame( array(), $this->writes() );
+		$this->assertCount( self::CALLBACKS, ( new Store() )->held( $user ) );
+	}
+
+	/**
+	 * Settings from v0.2 in place: 200 stored source rules, one role unticked (editor), Tools placement.
+	 */
+	private function set_v02_settings(): void {
+		$rules = array();
+		for ( $n = 1; $n <= 200; $n++ ) {
+			$rules[ "plugin:filler-$n" ] = array(
+				'rule'  => 'keep',
+				'label' => "Filler $n",
+			);
+		}
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'source_rules'  => $rules,
+					'capture_roles' => array( 'administrator', 'author' ),
+					'menu_parent'   => 'tools.php',
+				)
+			)
+		);
+		SourceRules::reset();
+	}
+
+	public function test_repeat_request_with_rules_roles_and_placement_set_costs_at_most_one_query_and_no_writes() {
+		$user = get_current_user_id();
+		$this->set_v02_settings();
 		$this->request();
 
 		wp_cache_delete( $user, 'user_meta' );
