@@ -53,6 +53,7 @@ final class Plugin {
 			add_action( 'admin_init', array( Settings::class, 'register' ) );
 			( new Panel() )->register();
 			( new Badge() )->register();
+			( new Placement() )->register();
 			( new DismissHandler() )->register();
 			( new Diagnostics() )->register();
 			add_action( 'admin_init', array( Privacy::class, 'add_policy_text' ) );

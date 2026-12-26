@@ -82,8 +82,8 @@ class BadgeTest extends WP_UnitTestCase {
 		( new Panel() )->add_page();
 	}
 
-	private function submenu_title() {
-		foreach ( $GLOBALS['submenu']['index.php'] ?? array() as $item ) {
+	private function submenu_title( $menu_parent = 'index.php' ) {
+		foreach ( $GLOBALS['submenu'][ $menu_parent ] ?? array() as $item ) {
 			if ( Panel::SLUG === ( $item[2] ?? '' ) ) {
 				return $item[0];
 			}
@@ -91,9 +91,9 @@ class BadgeTest extends WP_UnitTestCase {
 		return '';
 	}
 
-	private function dashboard_title() {
+	private function dashboard_title( $menu_parent = 'index.php' ) {
 		foreach ( $GLOBALS['menu'] as $item ) {
-			if ( 'index.php' === ( $item[2] ?? '' ) ) {
+			if ( ( $item[2] ?? '' ) === $menu_parent ) {
 				return $item[0];
 			}
 		}
@@ -111,6 +111,47 @@ class BadgeTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '3 held notices', $this->submenu_title() );
 		$this->assertStringContainsString( 'count-3', $this->dashboard_title() );
 		$this->assertStringContainsString( '3 held notices', $this->dashboard_title() );
+	}
+
+	private function place( $menu_parent, $bubble ) {
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'menu_parent'   => $menu_parent,
+					'bubble_parent' => $bubble,
+				)
+			)
+		);
+		$GLOBALS['menu'][] = array( 'Tools', 'read', 'tools.php', '', 'menu-top menu-icon-tools', 'menu-tools', 'dashicons-admin-tools' );
+	}
+
+	public function test_under_tools_the_bubble_is_on_our_item_and_the_tools_item() {
+		$id = $this->user();
+		$this->hold( $id, 3 );
+		$this->place( 'tools.php', true );
+		$this->build_menu();
+
+		( new Badge() )->add_bubble();
+
+		$this->assertStringContainsString( 'count-3', $this->submenu_title( 'tools.php' ) );
+		$this->assertStringContainsString( 'count-3', $this->dashboard_title( 'tools.php' ) );
+		$this->assertStringNotContainsString( 'awaiting-mod', $this->dashboard_title() );
+	}
+
+	public function test_with_the_parent_bubble_off_only_our_item_shows_the_count() {
+		$id = $this->user();
+		$this->hold( $id, 3 );
+		$this->place( 'tools.php', false );
+		$this->build_menu();
+
+		( new Badge() )->add_bubble();
+
+		$this->assertStringContainsString( 'count-3', $this->submenu_title( 'tools.php' ) );
+		$this->assertStringContainsString( '>3<', $this->submenu_title( 'tools.php' ) );
+		$this->assertStringNotContainsString( 'awaiting-mod', $this->dashboard_title( 'tools.php' ) );
+		$this->assertStringNotContainsString( 'awaiting-mod', $this->dashboard_title() );
 	}
 
 	public function test_no_bubble_when_nothing_is_held() {

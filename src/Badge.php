@@ -1,6 +1,6 @@
 <?php
 /**
- * Badge: the count bubble on Dashboard → Notices and on the Dashboard item (SPEC §9 component 10, F2).
+ * Badge: the count bubble on our Notices item and, if chosen, on its parent item (SPEC §9 component 10, F2).
  *
  * @package Performant\AdminNoticesManager
  */
@@ -61,14 +61,18 @@ final class Badge {
 		}
 
 		global $menu, $submenu;
-		foreach ( (array) ( $submenu['index.php'] ?? array() ) as $index => $item ) {
+		$parent = Placement::parent();
+		foreach ( (array) ( $submenu[ $parent ] ?? array() ) as $index => $item ) {
 			if ( Panel::SLUG === ( $item[2] ?? '' ) ) {
 				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- core prints its menu from these globals; the bubble has to live in them.
-				$submenu['index.php'][ $index ][0] .= $markup;
+				$submenu[ $parent ][ $index ][0] .= $markup;
 			}
 		}
+		if ( ! Placement::bubble_on_parent() ) {
+			return;
+		}
 		foreach ( (array) $menu as $index => $item ) {
-			if ( 'index.php' === ( $item[2] ?? '' ) ) {
+			if ( ( $item[2] ?? '' ) === $parent ) {
 				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- as above, the Dashboard item's title is read from this global.
 				$menu[ $index ][0] .= $markup;
 			}
@@ -113,12 +117,14 @@ final class Badge {
 	 */
 	private static function update_script( string $markup ): string {
 		$html = wp_json_encode( $markup, JSON_HEX_TAG | JSON_HEX_AMP );
+		$top  = Placement::bubble_on_parent() ? ( 'tools.php' === Placement::parent() ? 'menu-tools' : 'menu-dashboard' ) : '';
 		return '(function(){'
 			. 'var html=' . $html . ';'
+			. 'var top=' . wp_json_encode( $top ) . ';'
 			. 'document.querySelectorAll("#adminmenu .' . self::CLASS_NAME . '").forEach(function(el){el.remove();});'
 			. 'if(!html){return;}'
-			. 'var targets=[document.querySelector("#menu-dashboard .wp-menu-name")'
-			. ',document.querySelector("#menu-dashboard a[href*=\"page=' . Panel::SLUG . '\"]")];'
+			. 'var targets=[document.querySelector("#adminmenu a[href*=\"page=' . Panel::SLUG . '\"]")];'
+			. 'if(top){targets.push(document.querySelector("#" + top + " .wp-menu-name"));}'
 			. 'targets.forEach(function(el){if(el){el.insertAdjacentHTML("beforeend",html);}});'
 			. '})();';
 	}
