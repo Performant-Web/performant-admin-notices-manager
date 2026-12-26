@@ -183,7 +183,7 @@ class RulesSaveTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'Always where it is', $html );
 		$this->assertStringContainsString( 'No plugin or theme has printed a notice yet.', $html );
-		$this->assertStringNotContainsString( 'type="radio"', $html );
+		$this->assertStringNotContainsString( 'name="rules[', $html );
 	}
 
 	public function test_section_lists_seen_sources_by_label() {
@@ -208,5 +208,85 @@ class RulesSaveTest extends WP_UnitTestCase {
 		$_GET['perfnotices_rules'] = 'capability';
 
 		$this->assertStringContainsString( 'Rules were not saved: you are not allowed to change these settings. Nothing was changed.', $this->section() );
+	}
+
+	private function post_raw( array $fields, $nonce = true ) {
+		$_POST = $fields;
+		if ( $nonce ) {
+			$_POST['_wpnonce'] = wp_create_nonce( 'perfnotices_save_rules' );
+		}
+		$this->location = '';
+		try {
+			( new SettingsForm() )->save();
+		} catch ( RuntimeException $e ) {
+			unset( $e );
+		}
+		return $this->location;
+	}
+
+	public function test_roles_save_drops_unticked_and_keeps_administrator() {
+		$this->user();
+
+		$to = $this->post_raw( array( 'capture_roles' => array( 'author' ) ) );
+
+		$this->assertStringContainsString( 'perfnotices_rules=saved', $to );
+		$roles = Settings::v02()['capture_roles'];
+		$this->assertContains( 'administrator', $roles );
+		$this->assertContains( 'author', $roles );
+		$this->assertNotContains( 'editor', $roles );
+	}
+
+	public function test_custom_role_is_listed_and_saves() {
+		$this->user();
+		add_role( 'perf_custom', 'Perf Custom' );
+
+		$this->assertStringContainsString( 'Perf Custom', $this->section() );
+		$this->post_raw( array( 'capture_roles' => array( 'administrator', 'perf_custom' ) ) );
+
+		$this->assertSame( array( 'administrator', 'perf_custom' ), Settings::v02()['capture_roles'] );
+	}
+
+	public function test_appearance_save_redirects_to_the_new_parent() {
+		$this->user();
+
+		$to = $this->post_raw(
+			array(
+				'menu_parent'   => 'tools.php',
+				'bubble_parent' => '0',
+				'order'         => 'newest',
+			)
+		);
+
+		$this->assertStringContainsString( 'tools.php?page=perfnotices', $to );
+		$this->assertStringContainsString( 'perfnotices_rules=saved', $to );
+		$v = Settings::v02();
+		$this->assertSame( array( 'tools.php', false, 'newest' ), array( $v['menu_parent'], $v['bubble_parent'], $v['order'] ) );
+	}
+
+	public function test_bad_appearance_and_roles_change_nothing() {
+		$this->user();
+		$before = $this->raw();
+
+		foreach ( array(
+			array( 'capture_roles' => array( 'nope' ) ),
+			array( 'menu_parent' => 'edit.php' ),
+			array( 'order' => 'oldest' ),
+			array( 'bubble_parent' => 'yes' ),
+		) as $fields ) {
+			$this->assertStringContainsString( 'perfnotices_rules=invalid', $this->post_raw( $fields ) );
+		}
+		$this->assertStringContainsString( 'perfnotices_rules=nonce', $this->post_raw( array( 'menu_parent' => 'tools.php' ), false ) );
+		$this->user( 'editor' );
+		$this->assertStringContainsString( 'perfnotices_rules=capability', $this->post_raw( array( 'menu_parent' => 'tools.php' ) ) );
+		$this->assertSame( $before, $this->raw() );
+	}
+
+	public function test_sections_render() {
+		$this->user();
+		$html = $this->section();
+
+		$this->assertStringContainsString( 'Always on, so someone can always see the held list', $html );
+		$this->assertStringContainsString( 'Show the Notices screen under', $html );
+		$this->assertStringContainsString( 'Newest first', $html );
 	}
 }
