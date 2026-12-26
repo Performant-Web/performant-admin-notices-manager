@@ -154,6 +154,30 @@ class CliTest extends WP_UnitTestCase {
 		$this->lab( false );
 	}
 
+	public function test_rule_label_is_stored_as_the_settings_screen_stores_it() {
+		$slug   = 'perfnotices-label-probe';
+		$file   = WP_PLUGIN_DIR . '/' . $slug . '.php';
+		$header = "<?php\n/*\nPlugin Name: <b>Bold</b> " . str_repeat( 'x', 250 ) . "\n*/\n";
+		file_put_contents( $file, $header ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Throwaway single-file plugin for the test.
+		wp_clean_plugins_cache();
+		try {
+			$this->assertNull( ( new CliSettings() )->set_rule( 'plugin:' . $slug, 'keep' ) );
+			$stored = get_option( Settings::OPTION )['source_rules'][ 'plugin:' . $slug ]['label'];
+			$this->assertStringNotContainsString( '<', $stored );
+			$this->assertLessThanOrEqual( 200, mb_strlen( $stored ) );
+		} finally {
+			wp_delete_file( $file );
+			wp_clean_plugins_cache();
+			delete_option( Settings::OPTION );
+		}
+	}
+
+	public function test_roles_set_stores_the_same_roles_the_settings_screen_reads() {
+		$cli = new CliSettings();
+		$this->assertNull( $cli->set_roles( 'editor' ) );
+		$this->assertSame( Settings::v02()['capture_roles'], get_option( Settings::OPTION )['capture_roles'] );
+	}
+
 	public function test_roles_set_adds_administrator() {
 		$cli = new CliSettings();
 		$this->assertNull( $cli->set_roles( 'editor,author' ) );
