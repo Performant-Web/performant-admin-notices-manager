@@ -8,6 +8,7 @@
 namespace Performant\AdminNoticesManager\Tests;
 
 use Performant\AdminNoticesManager\HookWatcher;
+use Performant\AdminNoticesManager\KeepInPlaceRules;
 use Performant\AdminNoticesManager\Plugin;
 use Performant\AdminNoticesManager\Settings;
 use Performant\AdminNoticesManager\ShowAll;
@@ -166,5 +167,53 @@ class SourceRulesTest extends WP_UnitTestCase {
 		);
 		$this->assertTrue( SourceRules::keeps( $this->src( 'plugin', 'x' ) ) );
 		$this->assertFalse( SourceRules::keeps( $this->src( 'plugin', 'y' ) ) );
+	}
+
+	/**
+	 * SPEC §6.12: the query switch prints everything even with a keep rule stored.
+	 */
+	public function test_show_all_query_beats_rules() {
+		$id = $this->admin();
+		$this->rules( array( 'plugin:fixture-notice-info' ) );
+		$_GET['perfnotices_show_all'] = '1';
+		ShowAll::reset();
+		$out = $this->request();
+		$this->assertStringContainsString( 'Fixture info notice', $out );
+		$this->assertStringContainsString( 'Fixture warning notice', $out );
+		$this->assertSame( 0, ( new Store() )->count( $id ) );
+		// The warning has no rule, so only the show-all check in keeps_callback() keeps it.
+		$this->assertTrue( KeepInPlaceRules::keeps_callback( 'perfnotices_lab_print_warning', 'admin_notices' ) );
+	}
+
+	/**
+	 * SPEC §6.12: the constant prints everything even with a keep rule stored.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_show_all_constant_beats_rules() {
+		define( 'PERFORMANT_NOTICES_SHOW_ALL', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- The documented constant.
+		$id = $this->admin();
+		$this->rules( array( 'plugin:fixture-notice-info' ) );
+		ShowAll::reset();
+		$out = $this->request();
+		$this->assertStringContainsString( 'Fixture info notice', $out );
+		$this->assertStringContainsString( 'Fixture warning notice', $out );
+		$this->assertSame( 0, ( new Store() )->count( $id ) );
+		// The warning has no rule, so only the show-all check in keeps_callback() keeps it.
+		$this->assertTrue( KeepInPlaceRules::keeps_callback( 'perfnotices_lab_print_warning', 'admin_notices' ) );
+	}
+
+	/**
+	 * A plugin key named after a core folder does not change how core callbacks are kept.
+	 */
+	public function test_core_callbacks_kept_with_core_folder_rules() {
+		require_once ABSPATH . 'wp-admin/includes/update.php';
+		$this->rules( array( 'plugin:wp-admin', 'plugin:wp-includes' ) );
+		$this->assertTrue( KeepInPlaceRules::keeps_callback( 'update_nag', 'admin_notices' ) );
+		$this->assertTrue( KeepInPlaceRules::keeps_callback( 'maintenance_nag', 'admin_notices' ) );
+		$this->rules( array() );
+		$this->assertTrue( KeepInPlaceRules::keeps_callback( 'update_nag', 'admin_notices' ) );
+		$this->assertTrue( KeepInPlaceRules::keeps_callback( 'maintenance_nag', 'admin_notices' ) );
 	}
 }
