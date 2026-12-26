@@ -7,7 +7,7 @@
 | Slug | `performant-admin-notices-manager` (free on WordPress.org: not confirmed, the plugin URL redirected to search when checked 2026-12-25; recheck before submission) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 (v0.2 added) |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-quiet-admin.md` (figures of 2026-12-25) |
 | Prefix | `perfnotices_` (options, user meta, hooks); namespace `Performant\AdminNoticesManager`; CLI `wp admin-notices` |
@@ -68,6 +68,15 @@ Public facts from each plugin's own page, read 2026-12-25.
 | (Leader) hide update notifications | not doing: never, §6.2 | §6 |
 | (Leader) hide admin-bar items, block ad redirects | not doing: other jobs | §7 |
 
+**Parity, v0.2** (rows added; the row "Customise where and how notices show" above is built here):
+
+| Their free version | Ours | Where |
+| --- | --- | --- |
+| Customise where notices show (**v0.2**) | v0.2: choose which menu our screen sits under, and whether the parent shows the bubble; still one place | F12 |
+| Customise how notices show (**v0.2**) | v0.2: the panel lists by source (as in v0.1) or newest first | F12 |
+| Per-type action for notices (**v0.2**, the "later" half of the row above) | v0.2: per plugin or theme, "keep where it is" or "collect"; not per notice type | F10 |
+| Who sees the collected view (**v0.2**; not a row in their free version, taken from §7 "per-role views") | v0.2: choose which roles have notices collected | F11 |
+
 ## 5. Search keywords
 
 | Field | Value |
@@ -108,9 +117,19 @@ How these were chosen: the phrases in the competitors' names and descriptions (�
 | WP-CLI: `wp admin-notices list`, `dismiss`, `show-all on|off` | yes |
 | Multisite: works in each site admin and in network admin | yes |
 
+**Scope, v0.2** (the "later" lines of the list below, written as features; each line is **v0.2**):
+
+| Capability | In v0.2 |
+| --- | --- |
+| Per-source rules: for one plugin or theme, "keep where it is" (never "hide": the choices are collect, the default, or keep in place) (F10) | yes, **v0.2** |
+| Per-role views: choose the roles whose notices are collected; other roles see notices where they were (F11) | yes, **v0.2** |
+| Choosing where our screen appears (Dashboard or Tools) and how it lists (by source, or newest first); no notice, banner or admin-bar item is ever added (F12) | yes, **v0.2** |
+| Rules only keep things in place or collect; none can hide a notice, touch core's (§6.2) or override "Show everything" (§6.12) | yes, **v0.2** |
+
 **Not doing (v1), and why:**
 
 - Per-plugin rules, per-role views, choosing where notices appear: not evidenced as needed; later.
+  - **v0.2:** now written as F10, F11 and F12 (§8). The line above stays as it was for v0.1.
 - Hiding update notifications, admin-bar items, or blocking ad redirects: other jobs; never for updates (§6.2).
 - Catching notices printed by JavaScript, in the block editor's own notice area, or echoed outside the four hooks: cannot be done safely without CSS-only hiding (§6.3); listed to the user (F6).
 - Notices on the front end: none exist.
@@ -153,6 +172,34 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 9. **F9: WP-CLI.**
    - [ ] Given `wp admin-notices list`, then it prints held notices for the given `--user`; `dismiss <id>` and `show-all on|off` work and exit non-zero on a bad id.
 
+**v0.2 flows** (same fixture as above, plus a second user with the editor role):
+
+10. **F10: Per-source rules (v0.2).** Settings → "Plugins and themes": one row per source seen in the diagnostics list (`seen`), with "Collect" (default) or "Keep where it is".
+    - [ ] Given the rule for the plugin that prints the info notice is "Keep where it is", when the Dashboard loads, then that notice is printed in place, is not counted, and other plugins' notices are still held.
+    - [ ] Given a rule names core (source "core") or an unknown slug, then it has no effect for core (still in place by §6.2) and the settings screen shows core's row as fixed.
+    - [ ] Given "Show everything" is on in any of its three ways, then rules are ignored and everything prints in place (§6.12).
+    - [ ] Given a rule for a plugin that was removed, then the row stays, labelled "removed plugin", until the user deletes the rule; it never errors.
+    - [ ] Given the settings are saved by a user without `manage_options`, or with a bad nonce, then nothing changes and the user sees the error state below.
+    - Empty state: "No plugin or theme has printed a notice yet." Error state: "Rules were not saved: <cause>. Nothing was changed." Permission: `manage_options` to change; others see no rules screen.
+    - [ ] Given a notice already held for a source whose rule changes to "Keep where it is", then it stays in the held list and can be dismissed (never lost, §6.4); only new notices print in place.
+11. **F11: Per-role views (v0.2).** Settings → "Who gets a collected view": a checkbox per role, all on by default.
+    - [ ] Given the editor role is unticked, when the editor opens a screen, then plugins' notices print where they were, no bubble shows, and nothing is stored for that user.
+    - [ ] Given a user has several roles, then collection is on if any of their roles is ticked.
+    - [ ] Given the administrator role, then it cannot be unticked (the box is fixed on), so the person who can change settings can always see the held list.
+    - [ ] Given a role was unticked and a user of that role still has held notices, then they stay stored, the Notices screen still lists them (for `read`), and Dismiss and Restore still work.
+    - [ ] Given a custom role that no longer exists is in the saved list, then it is ignored.
+    - Empty state: no custom roles: only the built-in ones are listed. Error state: as F10. Permission: `manage_options`.
+12. **F12: Where and how it shows (v0.2).** Settings → "Appearance": screen under Dashboard (default) or Tools; bubble on the parent item on or off; list by source (default) or newest first.
+    - [ ] Given the screen is moved to Tools, then it is reachable there, the old Dashboard entry is gone, the bubble is on the new item, and old links to the screen still open it (the old `page` slug is unchanged).
+    - [ ] Given "bubble on the parent" is off, then only our own menu item shows the count, and the count equals the held list (§6.5).
+    - [ ] Given "newest first", then the held list is one list ordered by first seen, with the source on each notice; the count and the Dismiss and Restore actions are the same.
+    - [ ] Given any choice, then no admin-bar item, banner or notice is added anywhere (§6.1), and `NoOwnNoticeTest` still passes.
+    - [ ] Given the saved placement is not one of the two allowed values, then the defaults are used.
+    - Empty state: unchanged ("Nothing is held"). Error state: as F10. Permission: `manage_options` to change; `read` to use the screen.
+13. **F13: WP-CLI for the new settings (v0.2).**
+    - [ ] Given `wp admin-notices rule set <source> keep|collect` and `rule list`, then they change and show the per-source rules; a bad source or value exits non-zero.
+    - [ ] Given `wp admin-notices roles set <role>[,<role>...]`, then collection is on for exactly those roles plus administrator; an unknown role exits non-zero.
+
 ## 9. Design
 
 **Components** (one job each):
@@ -176,6 +223,11 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | 15 | `Cli` | `wp admin-notices` | Store |
 | 16 | `Lifecycle` | C12: uninstall registry, versioned migrations | none |
 | 17 | `Privacy` | C13: personal-data exporter and eraser for the held and dismissed lists, privacy-policy text | Store |
+| 18 | `SourceRules` (**v0.2**) | Reads the per-source rules and answers "keep in place?" for a source; used by `KeepInPlaceRules` | Settings, SourceResolver |
+| 19 | `RoleRules` (**v0.2**) | Answers "is collection on for this user's roles?"; administrators are always on | Settings |
+| 20 | `Placement` (**v0.2**) | Chooses the parent menu for our screen, whether the parent shows the bubble, and the list order for `Panel` | Settings |
+
+`Settings` (component 12) gains the keys below, `KeepInPlaceRules` asks `SourceRules` and `RoleRules` after the rules of §6, and `Panel`, `Badge` and `Cli` read `Placement`; the v0.1 job lines above are unchanged. No new Composer or npm dependency.
 
 **Data:**
 
@@ -185,10 +237,20 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | Held notices per user: id, hash, source, type, sanitised-on-read markup, `url` (the admin screen where it was first held, relative to the admin URL, without `_wpnonce` and `perfnotices_show_all`), first seen; max 50, each at most 10 KB (longer ones are cut and marked); plus an `archive` of the newest 20 dismissed ones, so Restore has their markup; plus `seen`, the source and hook (no markup) of the callbacks taken off on the last request that changed this list, at most 100, for diagnostics | user option `perfnotices_held` (per site; network admin uses the global form) | empty | yes |
 | Dismissed per user: hash, time; max 200, entries older than 90 days dropped | user option `perfnotices_dismissed` | empty | yes |
 | Schema version | option `perfnotices_version`, autoload yes | none | yes |
+| **v0.2** Source rules: map of source slug to `keep` (a source with no entry is collected); plus the label last seen, for removed plugins; at most 200 entries; no personal data | in option `perfnotices_settings` as `source_rules` | empty | yes (with the option) |
+| **v0.2** Roles collected: list of role slugs | in option `perfnotices_settings` as `capture_roles` | all roles | yes (with the option) |
+| **v0.2** Placement: `menu_parent` (`index.php` or `tools.php`), `bubble_parent` (bool), `order` (`source` or `newest`) | in option `perfnotices_settings` | `index.php`, on, `source` | yes (with the option) |
+
+v0.2 stores nothing per user and adds no option, table or user meta; it adds keys to the existing settings option. A missing key means its default, so an upgrade needs a version bump only (`Lifecycle`, §14).
 
 **Hooks and REST:** no REST routes. `admin-post` actions `perfnotices_dismiss`, `perfnotices_restore` (nonce and `read`; each acts only on the current user's own list). Filters: `perfnotices_keep_in_place` (bool, callback, hook) so a developer can keep a notice visible; `perfnotices_sources` for attribution.
 
+**v0.2 hooks:** filters `perfnotices_source_rules` (array, the rules before they are used) and `perfnotices_capture_for_user` (bool, user ID), so a developer can set either in code. Neither can override core (§6.2) or "Show everything" (§6.12); the result is ignored if it tries.
+
 **Admin UI:** one submenu, Dashboard → Notices, capability `read` (every user who sees notices sees their own). Bubble on that item and on its parent Dashboard item, inside our own menu entries, none in the admin bar (design-guidance 6;). Panel states: empty ("Nothing is held"), loading (not needed: server-rendered), error ("Capture is paused: <cause>; notices are printing normally").
+
+
+**v0.2 admin UI:** the Dashboard → Notices screen may sit under Tools instead (F12); same capability `read`, same slug. The settings area gains three sections: "Plugins and themes" (F10), "Who gets a collected view" (F11), "Appearance" (F12), all server-rendered, saved through `admin-post` with a nonce and `manage_options`. Their states are written in §8.
 
 **Component → flows map:**
 
@@ -202,6 +264,10 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | `src/Cli` | F9 | CLI |
 | `src/Diagnostics`, `src/Lifecycle`, `src/Bootstrap` | F5, F7 | administrator |
 | `src/Privacy` | F7 | administrator |
+| `src/SourceRules`, `src/Settings` (v0.2) | F10 | administrator |
+| `src/RoleRules`, `src/Settings` (v0.2) | F11 | administrator, editor |
+| `src/Placement`, `src/Panel`, `src/Badge` (v0.2) | F12 | administrator, editor |
+| `src/Cli` (v0.2) | F13 | CLI |
 
 ## 10. Performance budget
 
@@ -213,6 +279,9 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | Admin screen with 30 callbacks on the four hooks | ≤ 10 ms added, measured nightly | nightly fixture run (row 109) |
 | Our panel | ≤ 5 queries, held list rendered in ≤ 50 ms with 50 notices | test on the large fixture |
 | Background work | none | no cron, no scheduled event |
+| **v0.2** Admin screen, rules and roles read | +0 queries (the settings option is already loaded); a rule lookup is one array read per captured callback; inside the 10 ms line above | query count test on the fixture, nightly fixture run |
+| **v0.2** Settings sections | ≤ 5 queries, rendered in ≤ 50 ms with 200 source rules | test on the large fixture |
+| **v0.2** Front end | still +0 (F8): none of the three new components is loaded outside `is_admin()` | `FrontendCostTest` |
 
 ## 11. Compatibility
 
@@ -241,13 +310,25 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | F7, §14 | PHPUnit `UninstallTest` | leftover scanner finds nothing after uninstall |
 | F8 | PHPUnit `FrontendCostTest` | 0 added queries and no hooks on a front-end request |
 | F9 | WP-CLI test | the three commands and their exit codes |
+| F10 (**v0.2**) | PHPUnit `SourceRulesTest` | keep rule prints in place and is not counted; core row fixed; show-all beats rules; removed-plugin rule harmless; held notice stays held |
+| F10 (**v0.2**) | PHPUnit `RulesSaveTest` | bad nonce and missing capability change nothing; the cap of 200 holds |
+| F11 (**v0.2**) | PHPUnit `RoleRulesTest` | unticked role: nothing stored, no bubble; multi-role user; administrator always on; unknown role ignored; existing held list still works |
+| F12 (**v0.2**) | Playwright `placement.spec` | screen under Tools, bubble placement, newest-first order, old URL still opens |
+| F12 (**v0.2**), P2 | PHPUnit `NoOwnNoticeTest` (extended) | every combination of the three new settings adds no notice, banner or admin-bar item |
+| F12 (**v0.2**), §6.5 | PHPUnit `CountInvariantTest` (extended) | count equals held list under every placement and order, and under random rules and roles |
+| F10, F11 (**v0.2**), §6.12 | PHPUnit `ShowAllTest` (extended) | all three ways still print everything with rules and roles set |
+| F13 (**v0.2**) | WP-CLI test | `rule set|list` and `roles set`, and their exit codes |
 
 Edge cases to test: a notice with no class; a notice with nested notices; the same notice printed on two hooks; a 1 MB notice (cut at 10 KB); invalid UTF-8; a callback that calls `exit`; an AJAX or REST request (nothing captured); the user list at its cap; two users with different roles; multisite network admin; a plugin deactivated between two loads (its held notice stays, source shown as "removed plugin"); a callback that adds another callback while running.
+
+v0.2 edge cases: a rule for a source whose slug looks like core's; two plugins with the same display name; 200 rules and one more; every role unticked except administrator; a saved placement value that is not allowed; a filter that returns a non-bool; a rule set while a notice from that source is held; a rule change on a multisite network (each site has its own; network admin has its own).
 
 ## 13. Privacy, security and outside connections
 
 - **External requests:** none. No feature makes one. No telemetry.
 - **Personal data:** held notices can contain whatever a plugin printed, such as an email address. They live in the user's own user option, are shown only to that user, are included in the WordPress personal-data exporter, and are removed by the eraser and by uninstall (CORE C13). Dismissed entries hold a hash and a time only. The exporter ("Admin notices held for you") gives one item per held and recently dismissed notice (source, type, first seen, status, screen, text), one page per site plus the global list; the eraser deletes every held and dismissed list of the user. Both are hooked on `admin-ajax.php`, where core runs them; nothing else is. A suggested privacy-policy paragraph is added on `admin_init`.
+
+- **v0.2:** no new personal data, no new outside request. Source rules and roles live in the settings option; role slugs and plugin slugs are not personal data. The exporter and eraser are unchanged. New settings are saved with a nonce and `manage_options`, and every value is checked against its allowed list or the installed roles and sources before saving; output is escaped.
 - **Capability and nonces:** the panel needs `read` and shows only the current user's list. Dismiss and Restore use `admin-post` with a nonce and act only on the current user's lists. Settings need `manage_options`.
 - **Escaping:** held markup is filtered on output with `wp_kses` and an allow list: the tags in `wp_kses_post` plus `button`; no `script`, `form`, `input`, `style`, `iframe`, no event attributes, no `javascript:` links. Everything else printed by us is escaped. Storage keeps the original so the allow list can change.
 - **Why show other plugins' markup at all:** it is what that plugin would have printed to the same user on the same screen.
@@ -259,6 +340,8 @@ Edge cases to test: a notice with no class; a notice with nested notices; the sa
 - **Deactivate:** all notices print normally on the next screen; held notices and settings remain.
 - **Uninstall:** deletes the settings option, every user's held and dismissed lists, the transient, and anything in the lifecycle registry, unless "Keep data on uninstall" is ticked (setting, off by default).
 
+- **v0.2:** Install: no change. Upgrade: a version bump only; missing keys read as their defaults, so nothing is migrated or deleted. Deactivate: rules and placement are kept in the settings option and have no effect while inactive. Uninstall: the new keys are inside the settings option, so they go with it; nothing new is registered.
+
 ## 15. Open questions
 
 1. Which parameters mean "the result of an action" in core's own screens (`updated`, `deleted`, `trashed`, ...) and in the commonly used plugins? Core's screens: resolved by reading WordPress 7.2 (file and line in `KeepInPlaceRules::RESULT_PARAMS`, #25); `saved` is kept from the SPEC though no core screen reads it. Commonly used plugins: still open; the developer tests the fixture.
@@ -266,6 +349,9 @@ Edge cases to test: a notice with no class; a notice with nested notices; the sa
 3. Whether the callback-removal approach in `HookWatcher` keeps working with plugins that read `$wp_filter` directly. Developer resolves with a test on the three hooks.
 4. Whether a captured notice with a "Dismiss" JavaScript button (`is-dismissible`) should keep its own button in the panel. Start without it; the developer confirms on the fixture.
 5. Counts of forum threads asking to hide notices were not collected. Not blocking.
+6. **v0.2:** Whether a per-source rule should match a plugin's slug, its folder, or both, when a plugin is renamed or moved. Start with the folder-based slug `SourceResolver` already gives; the developer confirms on the fixture.
+7. **v0.2:** Whether moving the screen to Tools should keep a redirect from the Dashboard entry for bookmarks. Spec says the page slug is unchanged, so the old URL works; the developer confirms on multisite network admin.
+8. **v0.2:** Which other roles should be offered in the list when a plugin adds custom roles. Start with all registered roles; the developer confirms with a custom-role fixture.
 
 ## 16. Sources
 
