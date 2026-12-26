@@ -8,6 +8,7 @@ const PLUGINS = [
 	'fixture-notice-admin-init',
 	'fixture-notice-admins-only',
 	'fixture-notice-callables',
+	'fixture-notice-exit',
 ];
 const THEME = 'fixture-notice-theme';
 const PLUGIN_PATH = 'wp-content/plugins/performant-admin-notices-manager/tests/fixtures';
