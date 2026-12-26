@@ -71,8 +71,14 @@ final class Panel {
 				)
 			) . '</p>';
 		}
-		foreach ( $this->groups( $notices ) as $group ) {
-			$this->group( $group );
+		if ( 'newest' === Placement::order() ) {
+			foreach ( $this->newest_first( $notices ) as $notice ) {
+				$this->notice( $notice, true );
+			}
+		} else {
+			foreach ( $this->groups( $notices ) as $group ) {
+				$this->group( $group );
+			}
 		}
 		$this->recently_dismissed( $store->archived( $user_id ) );
 		$this->limits();
@@ -195,6 +201,23 @@ final class Panel {
 	}
 
 	/**
+	 * One list, newest first seen on top; ties by id so the order is stable.
+	 *
+	 * @param array<string, array<string, mixed>> $notices Held notices.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function newest_first( array $notices ): array {
+		$list = array_values( $notices );
+		usort(
+			$list,
+			static function ( $a, $b ) {
+				return array( (int) $b['first_seen'], (string) $a['id'] ) <=> array( (int) $a['first_seen'], (string) $b['id'] );
+			}
+		);
+		return $list;
+	}
+
+	/**
 	 * Group notices by source, oldest group first.
 	 *
 	 * @param array<string, array<string, mixed>> $notices Held notices, oldest first.
@@ -239,13 +262,17 @@ final class Panel {
 	/**
 	 * One notice: sanitised markup, details, Dismiss.
 	 *
-	 * @param array<string, mixed> $notice Held notice.
+	 * @param array<string, mixed> $notice     Held notice.
+	 * @param bool                 $with_source Print the source label above the markup (the list has no group headings).
 	 */
-	private function notice( array $notice ): void {
+	private function notice( array $notice, bool $with_source = false ): void {
 		$clean = Sanitiser::clean( (string) $notice['markup'] );
 		$id    = (string) $notice['id'];
 
 		echo '<div class="perfnotices-notice" id="' . esc_attr( 'perfnotices-' . $id ) . '">';
+		if ( $with_source ) {
+			echo '<p><strong>' . esc_html( SourceResolver::label( (array) ( $notice['source'] ?? array() ) ) ) . '</strong></p>';
+		}
 		echo $this->keep_in_place( $clean['html'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitiser::clean() output.
 		echo '<p class="description">' . esc_html( $this->details( $notice ) );
 		if ( $clean['removed'] ) {

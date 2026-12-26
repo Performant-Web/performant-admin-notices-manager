@@ -10,6 +10,7 @@ namespace Performant\AdminNoticesManager\Tests;
 use Performant\AdminNoticesManager\Lifecycle;
 use Performant\AdminNoticesManager\Plugin;
 use Performant\AdminNoticesManager\Requirements;
+use Performant\AdminNoticesManager\Settings;
 use ReflectionProperty;
 use WP_UnitTestCase;
 
@@ -47,6 +48,29 @@ class NoOwnNoticeTest extends WP_UnitTestCase {
 		Plugin::boot();
 
 		$this->assertNoNoticeOfOurs();
+	}
+
+	public function test_no_notice_of_ours_under_every_placement_and_order() {
+		set_current_screen( 'dashboard' );
+		Plugin::boot();
+		foreach ( array( 'index.php', 'tools.php' ) as $menu_parent ) {
+			foreach ( array( true, false ) as $bubble_parent ) {
+				foreach ( array( 'source', 'newest' ) as $order ) {
+					update_option(
+						Settings::OPTION,
+						array_merge(
+							Settings::defaults(),
+							array(
+								'menu_parent'   => $menu_parent,
+								'bubble_parent' => $bubble_parent,
+								'order'         => $order,
+							)
+						)
+					);
+					$this->assertNoNoticeOfOurs();
+				}
+			}
+		}
 	}
 
 	/**

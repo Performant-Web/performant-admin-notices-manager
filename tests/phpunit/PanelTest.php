@@ -103,6 +103,43 @@ class PanelTest extends WP_UnitTestCase {
 		$this->assertNotFalse( wp_verify_nonce( $m[1], 'perfnotices_dismiss' ) );
 	}
 
+	public function test_newest_order_is_one_list_with_source_on_each_notice() {
+		$user = $this->user();
+		$t1   = $this->notice( 1, 'plugin-b', '<div class="notice"><p>Oldest note</p></div>', 100 );
+		$t2   = $this->notice( 2, 'plugin-a', '<div class="notice"><p>Middle note</p></div>', 200 );
+		$t3   = $this->notice( 3, 'plugin-b', '<div class="notice"><p>Newest note</p></div>', 300 );
+		$this->hold( $user, array( $t2, $t1, $t3 ) );
+
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'order' => 'newest' ) ) );
+		$html = $this->render();
+
+		$this->assertSame( 3, substr_count( $html, '<h2>' ) ); // No source headings: Recently dismissed, What we cannot catch, Copy diagnostics.
+		$this->assertLessThan( strpos( $html, 'Middle note' ), strpos( $html, 'Newest note' ) );
+		$this->assertLessThan( strpos( $html, 'Oldest note' ), strpos( $html, 'Middle note' ) );
+		$label_b = '<p><strong>' . SourceResolver::label( $t1['source'] ) . '</strong></p>';
+		$label_a = '<p><strong>' . SourceResolver::label( $t2['source'] ) . '</strong></p>';
+		$this->assertSame( 2, substr_count( $html, $label_b ) );
+		$this->assertSame( 1, substr_count( $html, $label_a ) );
+		$this->assertStringContainsString( '3 notices are held.', $html );
+		$this->assertSame( 3, substr_count( $html, 'value="perfnotices_dismiss"' ) );
+
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'order' => 'source' ) ) );
+		$this->assertSame( 5, substr_count( $this->render(), '<h2>' ) );
+	}
+
+	public function test_newest_order_breaks_ties_by_id() {
+		$user = $this->user();
+		$a    = $this->notice( 1, 'plugin-a', '<div class="notice"><p>Tie A</p></div>', 100 );
+		$b    = $this->notice( 2, 'plugin-a', '<div class="notice"><p>Tie B</p></div>', 100 );
+		$this->hold( $user, array( $a, $b ) );
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'order' => 'newest' ) ) );
+
+		$html  = $this->render();
+		$first = strcmp( $a['id'], $b['id'] ) < 0 ? 'Tie A' : 'Tie B';
+		$last  = 'Tie A' === $first ? 'Tie B' : 'Tie A';
+		$this->assertLessThan( strpos( $html, $last ), strpos( $html, $first ) );
+	}
+
 	public function test_script_is_removed_and_origin_link_shown_only_then() {
 		$user  = $this->user();
 		$bad   = $this->notice( 1, 'plugin-a', '<div class="notice"><p>Bad</p><script>alert(1)</script></div>', 100, 'plugins.php?x=1' );
