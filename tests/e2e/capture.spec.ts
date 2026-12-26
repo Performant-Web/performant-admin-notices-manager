@@ -22,4 +22,28 @@ test.describe( 'Capture', () => {
 		expect( html ).toContain( 'Fixture error notice' );
 		expect( html ).toMatch( /update-nag|WordPress 99\.0/ );
 	} );
+
+	// F2 (SPEC §8): the bubble is right on the first load, when notices are held after the menu was built.
+	test( 'the menu bubble shows the held count on both Dashboard items, on the first load and after a reload', async ( { page } ) => {
+		testsCli( `wp eval 'foreach ( get_users() as $u ) { foreach ( get_user_meta( $u->ID ) as $k => $v ) { if ( false !== strpos( $k, "perfnotices_" ) ) { delete_user_meta( $u->ID, $k ); } } }'` );
+		noticeLab( 'on' );
+
+		await page.goto( '/wp-admin/index.php' );
+		const count = testsCli( 'wp admin-notices list --user=admin --format=count' ).trim();
+		expect( Number( count ) ).toBeGreaterThan( 0 );
+
+		const items = [
+			page.locator( '#menu-dashboard .wp-menu-name' ),
+			page.locator( '#menu-dashboard a[href*="page=perfnotices"]' ),
+		];
+		const check = async () => {
+			for ( const item of items ) {
+				await expect( item.locator( '.perfnotices-bubble' ) ).toHaveCount( 1 );
+				await expect( item.locator( '.perfnotices-bubble .pending-count' ) ).toHaveText( count );
+			}
+		};
+		await check();
+		await page.reload();
+		await check();
+	} );
 } );
