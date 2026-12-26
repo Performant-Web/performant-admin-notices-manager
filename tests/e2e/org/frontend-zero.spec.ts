@@ -1,6 +1,6 @@
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import { test, expect, type RequestUtils } from '@wordpress/e2e-test-utils-playwright';
-import { perfHarness, perfSamples } from '../utils/debug-log';
+import { perfHarness, perfSamples, testsCli } from '../utils/debug-log';
 
 // Org pain suite, frontend-zero (QUALITY §3 and §5, SPEC §10): five front-end URLs, each
 // requested 50 times with the plugin inactive and 50 times active (in alternating rounds),
@@ -8,7 +8,8 @@ import { perfHarness, perfSamples } from '../utils/debug-log';
 // median query counts may differ by none at all; that is the gate. The time added (fastest
 // quarters' means, see addedMs) is measured and attached as frontend-zero-times.txt on every run
 // but not asserted: wall-clock time is not a PR gate, it is read as a nightly trend and before a
-// release (factory DECISIONS row 109). Admin screens other than ours, logged in, add no query either.
+// release (factory DECISIONS row 109). Admin screens other than ours, logged in, add no query either,
+// and our own panel with 50 held notices makes at most five queries of its own (SPEC §10 "Our panel").
 const PLUGIN = 'performant-admin-notices-manager/performant-admin-notices-manager';
 const RUNS = 50;
 const ADMIN_RUNS = 10;
@@ -16,9 +17,15 @@ const ROUNDS = 5;
 const MAX_ADDED_MS = 2; // SPEC §10's figure, reported against, not gated (row 109).
 const FASTEST = Math.floor( RUNS / 4 );
 const ADMIN_SCREENS = [ '/wp-admin/edit.php', '/wp-admin/users.php' ];
+const PANEL = '/wp-admin/index.php?page=perfnotices';
+const PANEL_BUDGET = 5; // SPEC §10: our panel, ≤ 5 queries with 50 notices.
+
+// 50 held notices for the administrator, 5 sources × 10, in the shape Store keeps (PanelTest::hold()).
+const SEED_HELD = `wp eval 'global $wpdb; $u = get_user_by( "login", "admin" ); $list = array(); for ( $i = 0; $i < 50; $i++ ) { $m = "<div><p>Held notice " . $i . "</p></div>"; $h = hash( "sha256", "n" . $i . $m ); $list[ substr( $h, 0, 12 ) ] = array( "id" => substr( $h, 0, 12 ), "hash" => $h, "source" => array( "kind" => "plugin", "slug" => "plugin-" . ( $i % 5 ) ), "type" => "info", "markup" => $m, "url" => "index.php", "first_seen" => time() - 50 + $i, "truncated" => false ); } update_user_meta( $u->ID, $wpdb->get_blog_prefix() . "perfnotices_held", array( "notices" => $list, "dropped" => 0, "archive" => array(), "seen" => array() ) ); echo count( get_user_meta( $u->ID, $wpdb->get_blog_prefix() . "perfnotices_held", true )["notices"] );'`;
+const FORGET_HELD = `wp eval 'global $wpdb; delete_user_meta( get_user_by( "login", "admin" )->ID, $wpdb->get_blog_prefix() . "perfnotices_held" );'`;
 
 type Medians = Record< string, { queries: number; total_ms: number } >;
-type Samples = Record< string, { queries: number; total_ms: number }[] >;
+type Samples = Record< string, { queries: number; ours?: number; total_ms: number }[] >;
 
 function median( values: number[] ): number {
 	const sorted = [ ...values ].sort( ( a, b ) => a - b );
@@ -157,6 +164,30 @@ test.describe( 'Org pain suite: nothing added to the front end', () => {
 		await admin.dispose();
 		for ( const path of ADMIN_SCREENS ) {
 			expect( on[ path ].queries - off[ path ].queries, `added queries on ${ path } (SPEC §10)` ).toBe( 0 );
+		}
+	} );
+
+	test( 'our panel with 50 held notices: ≤ 5 queries of ours', async ( { requestUtils, baseURL }, testInfo ) => {
+		await requestUtils.rest( { method: 'PUT', path: `/wp/v2/plugins/${ PLUGIN }`, data: { status: 'active' } } );
+		expect( testsCli( SEED_HELD ).trim(), 'held notices seeded' ).toBe( '50' );
+		const admin = await playwrightRequest.newContext( { baseURL, storageState: process.env.STORAGE_STATE_PATH } );
+		try {
+			const page = await admin.get( PANEL, { maxRedirects: 0 } );
+			expect( page.status(), 'the panel loads, logged in' ).toBe( 200 );
+			expect( await page.text(), 'the panel lists the held notices' ).toContain( 'Held notice 49' );
+
+			const samples: Samples = {};
+			await sample( admin, [ PANEL ], ADMIN_RUNS, samples );
+			const rows = samples[ PANEL ] ?? [];
+			expect( rows.length, `samples for ${ PANEL }` ).toBe( ADMIN_RUNS );
+			const ours = median( rows.map( ( row ) => row.ours ?? Number.NaN ) );
+			const report = `${ PANEL }, 50 held notices, ${ rows.length } requests: queries of ours ${ ours } (median; budget ${ PANEL_BUDGET }), all queries ${ median( rows.map( ( row ) => row.queries ) ) }, ${ median( rows.map( ( row ) => row.total_ms ) ).toFixed( 2 ) } ms (median, not gated)`;
+			console.log( report );
+			await testInfo.attach( 'panel-budget.txt', { body: report, contentType: 'text/plain' } );
+			expect( ours, `queries of ours on our panel (SPEC §10)\n${ report }\n` ).toBeLessThanOrEqual( PANEL_BUDGET );
+		} finally {
+			await admin.dispose();
+			testsCli( FORGET_HELD );
 		}
 	} );
 } );
