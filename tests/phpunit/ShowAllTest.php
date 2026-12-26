@@ -78,6 +78,48 @@ class ShowAllTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * With the editor unticked, each way of showing everything still prints everything and captures nothing, for both users.
+	 */
+	public function test_show_all_with_an_unticked_role_prints_everything_for_both_users() {
+		require_once dirname( __DIR__ ) . '/fixtures/notice-lab.php';
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- Firing core's hooks to exercise the fixtures.
+		deactivate_plugins( 'performant-admin-notices-manager/performant-admin-notices-manager.php' );
+		perfnotices_lab_install( array( 'fixture-notice-info' ) );
+		set_current_screen( 'dashboard' );
+		foreach ( array( 'setting', 'query', 'broken' ) as $way ) {
+			foreach ( array( 'administrator', 'editor' ) as $role ) {
+				$settings = array_merge(
+					Settings::defaults(),
+					array(
+						'capture_roles' => array( 'administrator' ),
+						'show_all'      => 'setting' === $way,
+					)
+				);
+				update_option( Settings::OPTION, $settings );
+				$_GET = 'query' === $way ? array( 'perfnotices_show_all' => '1' ) : array();
+				if ( 'broken' === $way ) {
+					delete_option( Settings::OPTION );
+				}
+				ShowAll::reset();
+				$id = self::factory()->user->create( array( 'role' => $role ) );
+				wp_set_current_user( $id );
+				remove_all_actions( 'admin_notices' );
+				remove_all_actions( 'all_admin_notices' );
+				perfnotices_lab_load( array( 'fixture-notice-info' ) );
+				\Performant\AdminNoticesManager\Plugin::start_capture();
+				ob_start();
+				do_action( 'admin_notices' );
+				do_action( 'all_admin_notices' );
+				$out = ob_get_clean();
+				$this->assertStringContainsString( 'Fixture info notice', $out, "$way $role" );
+				$this->assertSame( 0, ( new \Performant\AdminNoticesManager\Store() )->count( $id ), "$way $role" );
+			}
+		}
+		perfnotices_lab_remove();
+		// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals
+	}
+
+	/**
 	 * The constant beats every other cause.
 	 *
 	 * @runInSeparateProcess

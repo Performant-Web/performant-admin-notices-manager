@@ -73,7 +73,9 @@ final class Plugin {
 	 * Turn capture on for the signed-in user. Without a user there is nowhere to keep notices, so nothing is captured.
 	 */
 	public static function start_capture(): void {
-		if ( get_current_user_id() < 1 ) {
+		$user_id = get_current_user_id();
+		// Unticked role: nothing is registered, so the user's notices print where they were (SPEC F11).
+		if ( $user_id < 1 || ! RoleRules::collects_for( $user_id ) ) {
 			return;
 		}
 		$store = new Store();
