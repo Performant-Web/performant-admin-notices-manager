@@ -77,6 +77,7 @@ final class Store {
 
 		$this->seen[ $label . '|' . $notice['hook'] ] = array(
 			'source' => $label,
+			'key'    => $label,
 			'hook'   => $notice['hook'],
 		);
 	}
@@ -365,7 +366,7 @@ final class Store {
 	 * Callbacks taken off on the last request that changed the lists, for diagnostics.
 	 *
 	 * @param int $user_id User.
-	 * @return array<int, array<string, string>>
+	 * @return array<int, array<string, string>> Each has `source`, `hook` and (since v0.2) `key`; older entries have no `key`.
 	 */
 	public function seen( int $user_id ): array {
 		return $this->load_held( $user_id )['seen'];

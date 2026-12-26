@@ -167,7 +167,7 @@ class StoreTest extends WP_UnitTestCase {
 
 		$seen = ( new Store() )->seen( $user );
 		$this->assertNotEmpty( $seen );
-		$this->assertSame( array( 'source', 'hook' ), array_keys( $seen[0] ) );
+		$this->assertSame( array( 'source', 'key', 'hook' ), array_keys( $seen[0] ) );
 
 		wp_cache_delete( $user, 'user_meta' );
 		wp_load_alloptions();
@@ -338,5 +338,41 @@ class StoreTest extends WP_UnitTestCase {
 		$this->inline = array( 'Must show' );
 		$out          = $this->request();
 		$this->assertStringContainsString( 'Must show', $out );
+	}
+
+	public function test_seen_entries_carry_a_key_and_old_ones_read_without_it() {
+		$user = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user );
+		$store = new Store();
+		$store->collect(
+			array(
+				'hash'   => str_repeat( 'a', 64 ),
+				'hook'   => 'admin_notices',
+				'source' => array(
+					'kind' => 'plugin',
+					'slug' => 'one',
+				),
+				'type'   => 'info',
+				'markup' => '<div class="notice">x</div>',
+			)
+		);
+		$store->flush();
+
+		$this->assertSame( 'plugin:one', $store->seen( $user )[0]['key'] );
+
+		global $wpdb;
+		update_user_meta(
+			$user,
+			$wpdb->get_blog_prefix() . Store::HELD,
+			array(
+				'seen' => array(
+					array(
+						'source' => 'plugin:old',
+						'hook'   => 'admin_notices',
+					),
+				),
+			)
+		);
+		$this->assertArrayNotHasKey( 'key', ( new Store() )->seen( $user )[0] );
 	}
 }

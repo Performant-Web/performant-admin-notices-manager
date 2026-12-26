@@ -92,7 +92,7 @@ class PanelTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 
-		$this->assertSame( 5, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch, Copy diagnostics (Settings has an id).
+		$this->assertSame( 6, substr_count( $html, '<h2>' ) ); // Two groups, Recently dismissed, What we cannot catch, Copy diagnostics, Plugins and themes (Settings has an id).
 		$this->assertLessThan( strpos( $html, 'plugin-a' ), strpos( $html, 'plugin-b' ) );
 		$this->assertSame( 3, substr_count( $html, 'class="perfnotices-notice"' ) );
 		$this->assertStringContainsString( '3 notices are held.', $html );
@@ -113,7 +113,7 @@ class PanelTest extends WP_UnitTestCase {
 		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'order' => 'newest' ) ) );
 		$html = $this->render();
 
-		$this->assertSame( 3, substr_count( $html, '<h2>' ) ); // No source headings: Recently dismissed, What we cannot catch, Copy diagnostics.
+		$this->assertSame( 4, substr_count( $html, '<h2>' ) ); // No source headings: Recently dismissed, What we cannot catch, Copy diagnostics, Plugins and themes.
 		$this->assertLessThan( strpos( $html, 'Middle note' ), strpos( $html, 'Newest note' ) );
 		$this->assertLessThan( strpos( $html, 'Oldest note' ), strpos( $html, 'Middle note' ) );
 		$label_b = '<p><strong>' . SourceResolver::label( $t1['source'] ) . '</strong></p>';
@@ -124,7 +124,7 @@ class PanelTest extends WP_UnitTestCase {
 		$this->assertSame( 3, substr_count( $html, 'value="perfnotices_dismiss"' ) );
 
 		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'order' => 'source' ) ) );
-		$this->assertSame( 5, substr_count( $this->render(), '<h2>' ) );
+		$this->assertSame( 6, substr_count( $this->render(), '<h2>' ) );
 	}
 
 	public function test_newest_order_breaks_ties_by_id() {
