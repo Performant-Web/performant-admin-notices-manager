@@ -291,4 +291,35 @@ class MultisiteTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '99.0', $out );
 		$this->assertSame( array(), $this->stored( Store::HELD ) );
 	}
+
+	public function test_v02_rules_are_per_site_and_network_admin_gets_defaults() {
+		$rules = array(
+			'plugin:x' => array(
+				'rule'  => 'keep',
+				'label' => 'X',
+			),
+		);
+		switch_to_blog( $this->site_a );
+		update_option(
+			Settings::OPTION,
+			array(
+				'show_all'     => false,
+				'keep_errors'  => true,
+				'keep_data'    => false,
+				'source_rules' => $rules,
+			)
+		);
+		$this->assertSame( $rules, Settings::v02()['source_rules'] );
+		restore_current_blog();
+
+		switch_to_blog( $this->site_b );
+		$this->assertSame( array(), Settings::v02()['source_rules'] );
+		restore_current_blog();
+
+		switch_to_blog( $this->site_a );
+		set_current_screen( 'dashboard-network' );
+		$this->assertSame( array(), Settings::v02()['source_rules'] );
+		restore_current_blog();
+		set_current_screen( 'dashboard' );
+	}
 }

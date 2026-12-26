@@ -137,4 +137,116 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/\[keep_errors\]" value="1"\s+checked/', $html );
 		$this->assertDoesNotMatchRegularExpression( '/\[(show_all|keep_data)\]" value="1"\s+checked/', $html );
 	}
+
+	public function test_v02_defaults_with_no_stored_value() {
+		delete_option( Settings::OPTION );
+		$v = Settings::v02();
+		$this->assertSame( array(), $v['source_rules'] );
+		$this->assertSame( array_keys( wp_roles()->get_names() ), $v['capture_roles'] );
+		$this->assertSame( 'index.php', $v['menu_parent'] );
+		$this->assertTrue( $v['bubble_parent'] );
+		$this->assertSame( 'source', $v['order'] );
+	}
+
+	public function test_v02_invalid_values_read_as_defaults_and_keep_v01_valid() {
+		$rules = array(
+			'plugin:good' => array(
+				'rule'  => 'keep',
+				'label' => '<b>Good</b>',
+			),
+			'bad key'     => array( 'rule' => 'keep' ),
+			'core:x'      => array( 'rule' => 'keep' ),
+			'unknown'     => array( 'rule' => 'keep' ),
+			'theme:other' => array( 'rule' => 'collect' ),
+		);
+		update_option(
+			Settings::OPTION,
+			array(
+				'show_all'      => false,
+				'keep_errors'   => true,
+				'keep_data'     => false,
+				'source_rules'  => $rules,
+				'capture_roles' => array( 'editor', 'nope' ),
+				'menu_parent'   => 'edit.php',
+				'bubble_parent' => 'yes',
+				'order'         => 'oldest',
+			)
+		);
+		$v = Settings::v02();
+		$this->assertSame(
+			array(
+				'plugin:good' => array(
+					'rule'  => 'keep',
+					'label' => 'Good',
+				),
+			),
+			$v['source_rules']
+		);
+		$this->assertSame( array( 'administrator', 'editor' ), $v['capture_roles'] );
+		$this->assertSame( 'index.php', $v['menu_parent'] );
+		$this->assertTrue( $v['bubble_parent'] );
+		$this->assertSame( 'source', $v['order'] );
+		$this->assertTrue( Settings::is_valid() );
+		$this->assertNull( \Performant\AdminNoticesManager\ShowAll::reason() );
+	}
+
+	public function test_v02_valid_values_and_rule_cap() {
+		$rules = array();
+		for ( $i = 0; $i < 201; $i++ ) {
+			$rules[ 'plugin:p' . $i ] = array(
+				'rule'  => 'keep',
+				'label' => str_repeat( 'x', 250 ),
+			);
+		}
+		update_option(
+			Settings::OPTION,
+			array(
+				'show_all'      => false,
+				'keep_errors'   => true,
+				'keep_data'     => false,
+				'source_rules'  => $rules,
+				'menu_parent'   => 'tools.php',
+				'bubble_parent' => false,
+				'order'         => 'newest',
+			)
+		);
+		$v = Settings::v02();
+		$this->assertCount( 200, $v['source_rules'] );
+		$this->assertSame( 200, strlen( $v['source_rules']['plugin:p0']['label'] ) );
+		$this->assertArrayNotHasKey( 'plugin:p200', $v['source_rules'] );
+		$this->assertSame( 'tools.php', $v['menu_parent'] );
+		$this->assertFalse( $v['bubble_parent'] );
+		$this->assertSame( 'newest', $v['order'] );
+	}
+
+	public function test_administrator_is_always_a_capture_role() {
+		update_option(
+			Settings::OPTION,
+			array(
+				'show_all'      => false,
+				'keep_errors'   => true,
+				'capture_roles' => array(),
+			)
+		);
+		$this->assertSame( array( 'administrator' ), Settings::v02()['capture_roles'] );
+	}
+
+	public function test_saving_the_v01_form_keeps_stored_v02_keys() {
+		update_option(
+			Settings::OPTION,
+			array(
+				'show_all'    => false,
+				'keep_errors' => true,
+				'keep_data'   => false,
+				'order'       => 'newest',
+				'menu_parent' => 'tools.php',
+			)
+		);
+		$out = Settings::sanitize( array( 'show_all' => '1' ) );
+		$this->assertSame( 'newest', $out['order'] );
+		$this->assertSame( 'tools.php', $out['menu_parent'] );
+		$this->assertTrue( $out['show_all'] );
+		$this->assertArrayNotHasKey( 'capture_roles', $out );
+		$this->assertSame( 'source', Settings::sanitize( array( 'order' => 'oldest' ) )['order'] );
+	}
 }

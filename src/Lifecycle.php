@@ -15,7 +15,7 @@ use Throwable;
 final class Lifecycle {
 
 	public const VERSION_OPTION = 'perfnotices_version';
-	public const SCHEMA_VERSION = 3;
+	public const SCHEMA_VERSION = 4;
 
 	/**
 	 * Version => idempotent callable, ascending.
@@ -34,6 +34,7 @@ final class Lifecycle {
 			1 => array( $this, 'step_record_version' ),
 			2 => array( $this, 'step_default_settings' ),
 			3 => array( $this, 'step_autoload_options' ),
+			4 => array( $this, 'step_v02_keys' ),
 		);
 	}
 
@@ -165,6 +166,11 @@ final class Lifecycle {
 	 * Step 1: only records the version (the loop saves it).
 	 */
 	public function step_record_version(): void {}
+
+	/**
+	 * Step 4: the v0.2 keys live inside the settings option and read as defaults when missing; nothing to migrate.
+	 */
+	public function step_v02_keys(): void {}
 
 	/**
 	 * Step 2: write the default settings only when the option does not exist, so a later deletion is not silently repaired (SPEC F5).
