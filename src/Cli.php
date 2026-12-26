@@ -148,6 +148,91 @@ final class Cli {
 	}
 
 	/**
+	 * Lists the keep-rules, or sets one.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : list, or set.
+	 * ---
+	 * options:
+	 *   - list
+	 *   - set
+	 * ---
+	 *
+	 * [<source>]
+	 * : For set: plugin:<slug> or theme:<slug>, as `rule list` prints it.
+	 *
+	 * [<value>]
+	 * : For set: keep (stays where it is) or collect.
+	 *
+	 * [--format=<format>]
+	 * : For list: table, json or csv.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp admin-notices rule list
+	 *     wp admin-notices rule set plugin:akismet keep
+	 *
+	 * @param array<int, string>   $args  Action, source, value.
+	 * @param array<string, mixed> $assoc Flags.
+	 */
+	public function rule( $args, $assoc ): void {
+		if ( 'list' === ( $args[0] ?? '' ) ) {
+			$rows   = ( new CliSettings() )->rule_rows();
+			$format = (string) ( $assoc['format'] ?? 'table' );
+			if ( ! $rows && 'table' === $format ) {
+				WP_CLI::log( 'No rules: every plugin and theme is collected.' );
+				return;
+			}
+			WP_CLI\Utils\format_items( $format, $rows, array( 'source', 'label', 'rule' ) );
+			return;
+		}
+		if ( 'set' !== ( $args[0] ?? '' ) ) {
+			WP_CLI::error( 'Use rule list or rule set <source> <keep|collect>.' );
+		}
+		$source = (string) ( $args[1] ?? '' );
+		$writer = new CliSettings();
+		$error  = $writer->set_rule( $source, (string) ( $args[2] ?? '' ) );
+		if ( null !== $error ) {
+			WP_CLI::error( $error );
+		}
+		$kept = $writer->has_rule( $source );
+		WP_CLI::success( $writer->source_label( $source ) . ' is now ' . ( $kept ? 'kept where it is' : 'collected' ) . '.' );
+	}
+
+	/**
+	 * Sets which roles get a collected view: those given, plus administrator.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <action>
+	 * : set.
+	 * ---
+	 * options:
+	 *   - set
+	 * ---
+	 *
+	 * <roles>
+	 * : Comma-separated role slugs.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp admin-notices roles set editor,author
+	 *
+	 * @param array<int, string>   $args  Action, roles.
+	 * @param array<string, mixed> $assoc Flags.
+	 */
+	public function roles( $args, $assoc ): void {
+		unset( $assoc );
+		$error = ( new CliSettings() )->set_roles( (string) ( $args[1] ?? '' ) );
+		if ( null !== $error ) {
+			WP_CLI::error( $error );
+		}
+		WP_CLI::success( 'Roles: ' . implode( ', ', (array) Settings::v02()['capture_roles'] ) . '.' );
+	}
+
+	/**
 	 * Rows for the list: held order, five columns.
 	 *
 	 * @param Store $store   Store.

@@ -8,6 +8,8 @@
 namespace Performant\AdminNoticesManager\Tests;
 
 use Performant\AdminNoticesManager\Cli;
+use Performant\AdminNoticesManager\CliSettings;
+use Performant\AdminNoticesManager\SourceResolver;
 use Performant\AdminNoticesManager\Settings;
 use Performant\AdminNoticesManager\Store;
 use WP_UnitTestCase;
@@ -96,5 +98,78 @@ class CliTest extends WP_UnitTestCase {
 		Cli::set_show_all( false );
 		$this->assertFalse( Settings::get()['show_all'] );
 		$this->assertFalse( Settings::get()['keep_errors'] );
+	}
+
+	private function lab( bool $on ) {
+		if ( $on ) {
+			perfnotices_lab_install( array( 'fixture-notice-info' ) );
+			SourceResolver::reset_cache();
+			wp_cache_delete( 'plugins', 'plugins' );
+		} else {
+			perfnotices_lab_remove();
+		}
+	}
+
+	public function test_rule_set_keep_and_collect() {
+		$this->lab( true );
+		$cli = new CliSettings();
+
+		$this->assertNull( $cli->set_rule( 'plugin:fixture-notice-info', 'keep' ) );
+		$rows = $cli->rule_rows();
+		$this->assertSame( 'plugin:fixture-notice-info', $rows[0]['source'] );
+		$this->assertSame( 'keep', $rows[0]['rule'] );
+		$this->assertSame( array( 'source', 'label', 'rule' ), array_keys( $rows[0] ) );
+
+		$this->assertNull( $cli->set_rule( 'plugin:fixture-notice-info', 'collect' ) );
+		$this->assertSame( array(), $cli->rule_rows() );
+		$this->lab( false );
+	}
+
+	public function test_bad_rules_fail_and_change_nothing() {
+		$this->lab( true );
+		$cli = new CliSettings();
+		foreach ( array( array( 'core:x', 'keep' ), array( 'unknown', 'keep' ), array( 'plugin:not-installed', 'keep' ), array( 'plugin:fixture-notice-info', 'hide' ), array( 'nonsense', 'keep' ) ) as $case ) {
+			$this->assertNotNull( $cli->set_rule( $case[0], $case[1] ), $case[0] . ' ' . $case[1] );
+		}
+		$this->assertSame( array(), $cli->rule_rows() );
+		$this->lab( false );
+	}
+
+	public function test_a_201st_rule_fails() {
+		$this->lab( true );
+		$rules = array();
+		for ( $i = 0; $i < 200; $i++ ) {
+			$rules[ 'plugin:p' . $i ] = array(
+				'rule'  => 'keep',
+				'label' => 'P' . $i,
+			);
+		}
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'source_rules' => $rules ) ) );
+		$cli = new CliSettings();
+
+		$this->assertSame( 'At most 200 rules.', $cli->set_rule( 'plugin:fixture-notice-info', 'keep' ) );
+		$this->assertCount( 200, $cli->rule_rows() );
+		$this->assertNull( $cli->set_rule( 'plugin:p5', 'collect' ), 'a removed plugin can still be collected' );
+		$this->assertCount( 199, $cli->rule_rows() );
+		$this->lab( false );
+	}
+
+	public function test_roles_set_adds_administrator() {
+		$cli = new CliSettings();
+		$this->assertNull( $cli->set_roles( 'editor,author' ) );
+		$roles = Settings::v02()['capture_roles'];
+		sort( $roles );
+		$this->assertSame( array( 'administrator', 'author', 'editor' ), $roles );
+	}
+
+	public function test_roles_set_with_unknown_role_fails_and_changes_nothing() {
+		$cli = new CliSettings();
+		$cli->set_roles( 'editor' );
+		$before = get_option( Settings::OPTION );
+
+		$error = $cli->set_roles( 'editor,ghost' );
+
+		$this->assertStringContainsString( 'ghost', (string) $error );
+		$this->assertSame( $before, get_option( Settings::OPTION ) );
 	}
 }
