@@ -46,6 +46,47 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Site: ' . $parts['scheme'] . '://' . $parts['host'] . "\n", $text );
 	}
 
+	public function test_v02_defaults_are_listed() {
+		$roles = array_keys( wp_roles()->get_names() );
+		sort( $roles );
+		$text = ( new Diagnostics() )->text();
+
+		$this->assertStringContainsString( 'Source rules: none' . "\n", $text );
+		$this->assertStringContainsString( 'Roles collected: ' . implode( ', ', $roles ) . "\n", $text );
+		$this->assertStringContainsString( 'Placement: menu_parent=index.php, bubble_parent=yes, order=source', $text );
+	}
+
+	public function test_v02_choices_are_listed() {
+		update_option(
+			Settings::OPTION,
+			array_merge(
+				Settings::defaults(),
+				array(
+					'source_rules'  => array(
+						'theme:a'  => array(
+							'rule'  => 'keep',
+							'label' => 'A',
+						),
+						'plugin:b' => array(
+							'rule'  => 'keep',
+							'label' => 'B',
+						),
+					),
+					'capture_roles' => array( 'author' ),
+					'menu_parent'   => 'tools.php',
+					'bubble_parent' => false,
+					'order'         => 'newest',
+				)
+			)
+		);
+		$text = ( new Diagnostics() )->text();
+
+		$this->assertStringContainsString( 'Source rules: 2 kept in place: plugin:b, theme:a' . "\n", $text );
+		$this->assertStringContainsString( 'Roles collected: administrator, author' . "\n", $text );
+		$this->assertStringContainsString( 'Placement: menu_parent=tools.php, bubble_parent=no, order=newest', $text );
+		$this->assertStringNotContainsString( '@', $text );
+	}
+
 	public function test_other_manager_is_named_and_warned_about() {
 		update_option( 'active_plugins', array( 'admin-notices-manager/admin-notices-manager.php' ) );
 		$diagnostics = new Diagnostics();

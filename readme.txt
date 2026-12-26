@@ -13,6 +13,12 @@ Gathers other plugins' admin notices into one screen with a count, instead of on
 
 Performant Admin Notices Manager is in development and not yet released.
 
+Per-source rules: for one plugin or theme, choose "Keep where it is" and its notices stay on their own screen instead of being gathered. The default is to collect them. A rule only keeps a notice in place or collects it; it never hides a notice, never changes WordPress's own notices, and never overrides "Show everything".
+
+Who gets a collected view: choose which roles have their notices gathered. Administrators always do. Users in other roles see notices where they were printed.
+
+Where and how it shows: put Dashboard → Notices under Dashboard or Tools, show or hide its count bubble on the parent menu item, and list notices by source or newest first. The plugin never adds a notice, banner or admin-bar item of its own.
+
 = What it cannot catch =
 
 Some notices still show on their own screen, because they are not printed where this plugin can collect them:
@@ -50,6 +56,10 @@ Yes. Pass `--user=<id|login|email>` to the first two (add `--network` for the gl
 * `wp admin-notices show-all <on|off>` turns "show everything" on or off for the site.
 * `wp admin-notices rule list` and `rule set <plugin:slug|theme:slug> <keep|collect>` manage the per-source rules; `wp admin-notices roles set <role>[,<role>...]` chooses who gets a collected view (administrators always do).
 
+= For developers =
+
+Two filters let code set the same choices as the settings screen. `perfnotices_source_rules` receives the per-source rules, keyed "plugin:slug" or "theme:slug". `perfnotices_capture_for_user` receives whether notices are collected for a user ID. Neither can override WordPress's own notices or "Show everything": if a filter tries, the result is ignored.
+
 = How do I get help? =
 
 Open Dashboard → Notices, scroll to Copy diagnostics, and paste that block into your support request. It has versions and settings, and no personal data. Nothing is sent anywhere by the plugin.
@@ -61,6 +71,12 @@ When a plugin shows an admin notice to a logged-in user, a copy is kept in that 
 Held notices are included in the WordPress personal-data export (Tools → Export Personal Data) and removed by its eraser (Tools → Erase Personal Data). The plugin suggests a paragraph for your privacy policy under Settings → Privacy.
 
 == Changelog ==
+
+= Unreleased =
+* New: per-source rules: "Keep where it is" or "Collect" for each plugin or theme, with the filter `perfnotices_source_rules`.
+* New: choose the roles whose notices are collected, with the filter `perfnotices_capture_for_user`.
+* New: choose where Dashboard → Notices sits (Dashboard or Tools), whether the parent shows the bubble, and the list order (by source or newest first).
+* New: Copy diagnostics and Site Health show the rules, collected roles and placement.
 
 = 0.1.0 =
 * In development.
