@@ -48,6 +48,7 @@ Yes. Pass `--user=<id|login|email>` to the first two (add `--network` for the gl
 * `wp admin-notices list [--format=<table|json|csv|ids|count>]` shows the notices held for the user.
 * `wp admin-notices dismiss <id>...` dismisses held notices; an unknown id dismisses nothing and exits with an error.
 * `wp admin-notices show-all <on|off>` turns "show everything" on or off for the site.
+* `wp admin-notices rule list` and `rule set <plugin:slug|theme:slug> <keep|collect>` manage the per-source rules; `wp admin-notices roles set <role>[,<role>...]` chooses who gets a collected view (administrators always do).
 
 = How do I get help? =
 
@@ -72,5 +73,6 @@ Held notices are included in the WordPress personal-data export (Tools → Expor
 * New: Dashboard → Notices shows the held notices grouped by source.
 * Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
 * New: WP-CLI: `wp admin-notices list`, `dismiss` and `show-all`.
+* New: WP-CLI: `wp admin-notices rule list`, `rule set` and `roles set`.
 * New: Copy diagnostics block on Dashboard → Notices and in Site Health → Info, with a warning when another notice manager is active.
 * Fix: wp admin-notices dismiss with the same id twice dismisses it once and succeeds.

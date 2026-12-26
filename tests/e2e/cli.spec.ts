@@ -31,4 +31,20 @@ test.describe( 'WP-CLI', () => {
 		run( 'show-all on' );
 		run( 'show-all off' );
 	} );
+	test( 'rule and roles', async () => {
+		noticeLab( 'on', [ 'fixture-notice-info' ] );
+		run( 'rule set plugin:fixture-notice-info keep' );
+		const rules = JSON.parse( run( 'rule list --format=json' ) );
+		expect( rules.map( ( r: { source: string } ) => r.source ) ).toContain( 'plugin:fixture-notice-info' );
+		run( 'rule set plugin:fixture-notice-info collect' );
+		expect( run( 'rule list --format=json' ) ).not.toContain( 'fixture-notice-info' );
+
+		expect( () => run( 'rule set core:x keep' ) ).toThrow();
+		expect( () => run( 'rule set plugin:not-installed keep' ) ).toThrow();
+		expect( () => run( 'rule set plugin:fixture-notice-info hide' ) ).toThrow();
+
+		run( 'roles set editor,author' );
+		expect( () => run( 'roles set editor,ghost' ) ).toThrow();
+		testsCli( `wp eval 'update_option( "perfnotices_settings", array_diff_key( get_option( "perfnotices_settings" ), array( "capture_roles" => 1 ) ) );'` );
+	} );
 } );
