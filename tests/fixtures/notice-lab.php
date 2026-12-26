@@ -20,6 +20,7 @@ function perfnotices_lab_plugin_slugs() {
 		'fixture-notice-admin-init',
 		'fixture-notice-admins-only',
 		'fixture-notice-callables',
+		'fixture-notice-exit',
 	);
 }
 
