@@ -15,7 +15,7 @@ use Throwable;
 final class Lifecycle {
 
 	public const VERSION_OPTION = 'perfnotices_version';
-	public const SCHEMA_VERSION = 2;
+	public const SCHEMA_VERSION = 3;
 
 	/**
 	 * Version => idempotent callable, ascending.
@@ -33,6 +33,7 @@ final class Lifecycle {
 		$this->steps = $steps ?? array(
 			1 => array( $this, 'step_record_version' ),
 			2 => array( $this, 'step_default_settings' ),
+			3 => array( $this, 'step_autoload_options' ),
 		);
 	}
 
@@ -63,7 +64,7 @@ final class Lifecycle {
 				}
 				return;
 			}
-			update_option( self::VERSION_OPTION, $version, false );
+			update_option( self::VERSION_OPTION, $version, true );
 		}
 	}
 
@@ -169,6 +170,18 @@ final class Lifecycle {
 	 * Step 2: write the default settings only when the option does not exist, so a later deletion is not silently repaired (SPEC F5).
 	 */
 	public function step_default_settings(): void {
-		add_option( Settings::OPTION, Settings::defaults(), '', false );
+		add_option( Settings::OPTION, Settings::defaults(), '', true );
+	}
+
+	/**
+	 * Step 3: both options are read on every admin page, so they load with the other autoloaded options (SPEC §5).
+	 */
+	public function step_autoload_options(): void {
+		wp_set_option_autoload_values(
+			array(
+				Settings::OPTION     => true,
+				self::VERSION_OPTION => true,
+			)
+		);
 	}
 }

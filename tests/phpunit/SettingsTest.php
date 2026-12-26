@@ -22,13 +22,13 @@ class SettingsTest extends WP_UnitTestCase {
 		delete_option( Settings::OPTION );
 	}
 
-	public function test_migration_writes_defaults_with_autoload_off_once() {
+	public function test_migration_writes_defaults_with_autoload_on_once() {
 		global $wpdb;
 		update_option( Lifecycle::VERSION_OPTION, 1, false );
 		( new Lifecycle() )->maybe_migrate();
 		$this->assertSame( Settings::defaults(), get_option( Settings::OPTION ) );
 		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Settings::OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL -- Reading autoload in a test.
-		$this->assertContains( $autoload, array( 'no', 'off' ) );
+		$this->assertContains( $autoload, array( 'yes', 'on', 'auto' ) );
 
 		$before = $wpdb->num_queries;
 		( new Lifecycle() )->maybe_migrate();
