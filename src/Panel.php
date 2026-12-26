@@ -84,6 +84,7 @@ final class Panel {
 		$this->limits();
 		echo ( new Diagnostics() )->section(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Diagnostics.
 		Settings::render_form();
+		SettingsForm::render();
 		echo '</div>';
 	}
 

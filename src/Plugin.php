@@ -55,6 +55,7 @@ final class Plugin {
 			( new Badge() )->register();
 			( new Placement() )->register();
 			( new DismissHandler() )->register();
+			( new SettingsForm() )->register();
 			( new Diagnostics() )->register();
 			add_action( 'admin_init', array( Privacy::class, 'add_policy_text' ) );
 			add_action( 'admin_init', array( self::class, 'start_capture' ), 0 );

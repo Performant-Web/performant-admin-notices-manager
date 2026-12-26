@@ -226,6 +226,7 @@ Fixture for all flows: three test plugins that print a notice on `admin_notices`
 | 18 | `SourceRules` (**v0.2**) | Reads the per-source rules and answers "keep in place?" for a source; used by `KeepInPlaceRules` | Settings, SourceResolver |
 | 19 | `RoleRules` (**v0.2**) | Answers "is collection on for this user's roles?"; administrators are always on | Settings |
 | 20 | `Placement` (**v0.2**) | Chooses the parent menu for our screen, whether the parent shows the bubble, and the list order for `Panel` | Settings |
+| 21 | `SettingsForm` (**v0.2**) | The v0.2 settings sections (today "Plugins and themes") and the `perfnotices_save_rules` `admin-post` handler: nonce, `manage_options`, every value checked against its allowed list, nothing written on failure | Settings, SourceResolver, Store |
 
 `Settings` (component 12) gains the keys below, `KeepInPlaceRules` asks `SourceRules` and `RoleRules` after the rules of §6, and `Panel`, `Badge` and `Cli` read `Placement`; the v0.1 job lines above are unchanged. No new Composer or npm dependency.
 
