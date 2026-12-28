@@ -4,7 +4,7 @@
  * ships (.distignore).
  *
  * The spec copies this file into the tests site's wp-content/mu-plugins and removes it afterwards.
- * It answers one admin-ajax action, `e2e_security_probe`, for any logged-in user, with JSON:
+ * It answers one admin-ajax and admin-post action, `e2e_security_probe`, for any logged-in user, with JSON:
  *
  * - `ajax`: the admin-ajax hooks (`wp_ajax_*`, `wp_ajax_nopriv_*`) named `perfnotices_*` or with a
  *   callback in our plugin's folder;
@@ -13,7 +13,8 @@
  * - `nonce`: with `?nonce_for=<action>`, the current user's nonce for that action, so the spec can
  *   send a valid nonce from a user who lacks the capability.
  *
- * admin-ajax.php runs as an admin request, so the plugin's admin hooks are all registered by then.
+ * The answer comes from admin-ajax.php (`ajax`, `rest`) and from admin-post.php (`admin_post`): the
+ * plugin registers its admin-post actions only on a real admin page request, not on AJAX.
  *
  * @package Performant\AdminNoticesManager
  */
@@ -98,18 +99,23 @@ function perfnotices_e2e_our_routes(): array {
 	return $found;
 }
 
-add_action(
-	'wp_ajax_e2e_security_probe',
-	static function () {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a test-only probe, read only.
-		$nonce_for = isset( $_GET['nonce_for'] ) ? sanitize_key( wp_unslash( $_GET['nonce_for'] ) ) : '';
-		wp_send_json(
-			array(
-				'ajax'       => perfnotices_e2e_our_hooks( array( 'wp_ajax_', 'wp_ajax_nopriv_' ) ),
-				'admin_post' => perfnotices_e2e_our_hooks( array( 'admin_post_', 'admin_post_nopriv_' ) ),
-				'rest'       => perfnotices_e2e_our_routes(),
-				'nonce'      => '' === $nonce_for ? '' : wp_create_nonce( $nonce_for ),
-			)
-		);
-	}
-);
+/**
+ * Answer the probe. Registered on admin-ajax and on admin-post.php: the plugin hooks its admin-post
+ * actions only on a real admin page request, never on AJAX (Plugin::is_admin_request()), so the
+ * `admin_post` list is only true when read from admin-post.php.
+ */
+$perfnotices_e2e_probe = static function () {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a test-only probe, read only.
+	$nonce_for = isset( $_GET['nonce_for'] ) ? sanitize_key( wp_unslash( $_GET['nonce_for'] ) ) : '';
+	wp_send_json(
+		array(
+			'ajax'       => perfnotices_e2e_our_hooks( array( 'wp_ajax_', 'wp_ajax_nopriv_' ) ),
+			'admin_post' => perfnotices_e2e_our_hooks( array( 'admin_post_', 'admin_post_nopriv_' ) ),
+			'rest'       => perfnotices_e2e_our_routes(),
+			'nonce'      => '' === $nonce_for ? '' : wp_create_nonce( $nonce_for ),
+		)
+	);
+};
+
+add_action( 'wp_ajax_e2e_security_probe', $perfnotices_e2e_probe );
+add_action( 'admin_post_e2e_security_probe', $perfnotices_e2e_probe );
