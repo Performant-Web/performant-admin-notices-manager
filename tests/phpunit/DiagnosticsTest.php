@@ -10,6 +10,7 @@ namespace Performant\AdminNoticesManager\Tests;
 use Performant\AdminNoticesManager\Diagnostics;
 use Performant\AdminNoticesManager\Settings;
 use Performant\AdminNoticesManager\ShowAll;
+use Performant\AdminNoticesManager\Store;
 use WP_UnitTestCase;
 
 /**
@@ -151,5 +152,60 @@ class DiagnosticsTest extends WP_UnitTestCase {
 
 		$diagnostics->enqueue( 'dashboard_page_perfnotices' );
 		$this->assertTrue( wp_script_is( 'clipboard', 'enqueued' ) );
+	}
+
+	private function notice( $n, $slug ) {
+		$hash = hash( 'sha256', "n$n" );
+		return array(
+			'id'         => substr( $hash, 0, 12 ),
+			'hash'       => $hash,
+			'source'     => array(
+				'kind' => 'plugin',
+				'slug' => $slug,
+			),
+			'type'       => 'info',
+			'markup'     => '<div class="notice"><p>Held ' . $n . '</p></div>',
+			'url'        => 'index.php',
+			'first_seen' => 100 + $n,
+			'truncated'  => false,
+		);
+	}
+
+	private function hold( array $notices ) {
+		global $wpdb;
+		$list = array();
+		foreach ( $notices as $notice ) {
+			$list[ $notice['id'] ] = $notice;
+		}
+		update_user_meta(
+			get_current_user_id(),
+			$wpdb->get_blog_prefix() . Store::HELD,
+			array(
+				'notices' => $list,
+				'dropped' => 0,
+				'archive' => array(),
+				'seen'    => array(),
+			)
+		);
+	}
+
+	public function test_held_count_is_the_store_count_in_text_and_site_health() {
+		$this->hold( array( $this->notice( 1, 'plugin-a' ), $this->notice( 2, 'plugin-a' ), $this->notice( 3, 'plugin-b' ) ) );
+		$store = new Store();
+		$count = $store->count( get_current_user_id() );
+		$this->assertSame( 3, $count );
+
+		$this->assertStringContainsString( 'Held notices: ' . $count . "\n", ( new Diagnostics() )->text() );
+		$info = ( new Diagnostics() )->site_health( array() );
+		$this->assertSame( (string) $count, $info['performant-admin-notices-manager']['fields'][ sanitize_key( 'Held notices' ) ]['value'] );
+	}
+
+	public function test_held_count_is_zero_when_nothing_is_held() {
+		$count = ( new Store() )->count( get_current_user_id() );
+		$this->assertSame( 0, $count );
+
+		$this->assertStringContainsString( 'Held notices: 0' . "\n", ( new Diagnostics() )->text() );
+		$info = ( new Diagnostics() )->site_health( array() );
+		$this->assertSame( '0', $info['performant-admin-notices-manager']['fields'][ sanitize_key( 'Held notices' ) ]['value'] );
 	}
 }

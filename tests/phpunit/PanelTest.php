@@ -96,6 +96,8 @@ class PanelTest extends WP_UnitTestCase {
 		$this->assertLessThan( strpos( $html, 'plugin-a' ), strpos( $html, 'plugin-b' ) );
 		$this->assertSame( 3, substr_count( $html, 'class="perfnotices-notice"' ) );
 		$this->assertStringContainsString( '3 notices are held.', $html );
+		$this->assertSame( 1, substr_count( $html, '<h2>' . esc_html( SourceResolver::label( $a['source'] ) ) . ' (2)</h2>' ) );
+		$this->assertSame( 1, substr_count( $html, '<h2>' . esc_html( SourceResolver::label( $b['source'] ) ) . ' (1)</h2>' ) );
 		$this->assertSame( 3, substr_count( $html, 'value="perfnotices_dismiss"' ) );
 		$this->assertStringContainsString( 'name="id" value="' . $a['id'] . '"', $html );
 		$this->assertStringContainsString( 'name="_wpnonce"', $html );
@@ -155,8 +157,10 @@ class PanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_inline_class_added_empty_state_and_dropped_line() {
-		$user = $this->user();
-		$this->assertStringContainsString( 'Nothing is held.', $this->render() );
+		$user  = $this->user();
+		$empty = $this->render();
+		$this->assertStringContainsString( 'Nothing is held.', $empty );
+		$this->assertDoesNotMatchRegularExpression( '/<h2>[^<]* \(\d+\)<\/h2>/', $empty );
 
 		$this->hold( $user, array( $this->notice( 1, 'plugin-a', '<div class="notice notice-info is-dismissible"><p>Hi</p></div>', 100 ) ), 10 );
 		$html = $this->render();
