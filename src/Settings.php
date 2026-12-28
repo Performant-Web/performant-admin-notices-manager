@@ -152,7 +152,7 @@ final class Settings {
 	 * @return array<string, mixed>
 	 */
 	public static function sanitize( $input ): array {
-		$input  = is_array( $input ) ? $input : array();
+		$input  = is_array( $input ) ? $input : self::get(); // A junk payload keeps the stored values, not all-false.
 		$stored = get_option( self::OPTION );
 		$stored = is_array( $stored ) ? $stored : array();
 		$out    = self::sanitize_v01( $input );

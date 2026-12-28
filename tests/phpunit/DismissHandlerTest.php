@@ -182,4 +182,67 @@ class DismissHandlerTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( $notice['id'], $global['notices'] );
 		$this->assertArrayHasKey( $notice['id'], $site['notices'] );
 	}
+
+	/**
+	 * Both lists of the current site, serialised so a refusal can be shown byte for byte.
+	 *
+	 * @param int $user_id User.
+	 */
+	private function lists( $user_id ) {
+		global $wpdb;
+		return serialize( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Comparing stored data in a test; never unserialised.
+			array(
+				get_user_meta( $user_id, $wpdb->get_blog_prefix() . Store::HELD, true ),
+				get_user_meta( $user_id, $wpdb->get_blog_prefix() . Store::DISMISSED, true ),
+			)
+		);
+	}
+
+	public function test_restore_with_a_bad_nonce_dies_and_changes_nothing() {
+		$user   = $this->user();
+		$notice = $this->notice( 'one' );
+		$this->hold( $user, $notice );
+		( new Store() )->dismiss( $user, $notice['id'] );
+		$before = $this->lists( $user );
+
+		$this->expectException( WPDieException::class );
+		try {
+			$this->post( 'restore', 'perfnotices_restore', array( 'hash' => $notice['hash'] ), false );
+		} finally {
+			$this->assertSame( $before, $this->lists( $user ) );
+		}
+	}
+
+	public function test_restore_by_a_user_without_read_dies_and_changes_nothing() {
+		$user = self::factory()->user->create( array( 'role' => '' ) );
+		wp_set_current_user( $user );
+		$this->assertFalse( user_can( $user, 'read' ), 'The test user must lack read.' );
+		$notice = $this->notice( 'one' );
+		$this->hold( $user, $notice );
+		( new Store() )->dismiss( $user, $notice['id'] );
+		$before = $this->lists( $user );
+
+		$this->expectException( WPDieException::class );
+		try {
+			$this->post( 'restore', 'perfnotices_restore', array( 'hash' => $notice['hash'] ) );
+		} finally {
+			$this->assertSame( $before, $this->lists( $user ) );
+		}
+	}
+
+	public function test_restore_aimed_at_another_users_hash_changes_only_the_current_user() {
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$notice = $this->notice( 'admin only' );
+		$this->hold( $admin, $notice );
+		( new Store() )->dismiss( $admin, $notice['id'] );
+		$admin_before = $this->lists( $admin );
+		$this->user( 'editor' );
+		$editor_before = $this->lists( get_current_user_id() );
+
+		$to = $this->post( 'restore', 'perfnotices_restore', array( 'hash' => $notice['hash'] ) );
+
+		$this->assertStringContainsString( 'perfnotices_done=missing', $to );
+		$this->assertSame( $admin_before, $this->lists( $admin ) );
+		$this->assertSame( $editor_before, $this->lists( get_current_user_id() ) );
+	}
 }

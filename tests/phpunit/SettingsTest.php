@@ -62,14 +62,8 @@ class SettingsTest extends WP_UnitTestCase {
 				)
 			)
 		);
-		$this->assertSame(
-			array(
-				'show_all'    => false,
-				'keep_errors' => false,
-				'keep_data'   => false,
-			),
-			Settings::sanitize( 'junk' )
-		);
+		// A junk payload with nothing valid stored gives the defaults, which keep error notices.
+		$this->assertSame( Settings::defaults(), Settings::sanitize( 'junk' ) );
 	}
 
 	public function test_is_valid() {
@@ -253,5 +247,30 @@ class SettingsTest extends WP_UnitTestCase {
 		$this->assertTrue( $out['show_all'] );
 		$this->assertArrayNotHasKey( 'capture_roles', $out );
 		$this->assertSame( 'source', Settings::sanitize( array( 'order' => 'oldest' ) )['order'] );
+	}
+
+	public function test_the_option_group_keeps_core_s_manage_options_capability() {
+		// core's options.php asks this filter; nothing of ours may loosen it.
+		$this->assertFalse( has_filter( 'option_page_capability_perfnotices' ) );
+		$this->assertSame( 'manage_options', apply_filters( 'option_page_capability_perfnotices', 'manage_options' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's hook for the option group, read only.
+	}
+
+	public function test_form_is_not_rendered_for_a_user_without_manage_options() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		ob_start();
+		Settings::render_form();
+		$this->assertSame( '', ob_get_clean() );
+	}
+
+	public function test_an_invalid_payload_leaves_a_valid_stored_option_as_it_was() {
+		Settings::register();
+		$valid = array(
+			'show_all'    => false,
+			'keep_errors' => true,
+			'keep_data'   => true,
+		);
+		update_option( Settings::OPTION, $valid );
+		update_option( Settings::OPTION, 'junk' );
+		$this->assertSame( $valid, get_option( Settings::OPTION ) );
 	}
 }
