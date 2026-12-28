@@ -7,7 +7,7 @@
 | Slug | `performant-admin-notices-manager` (free on WordPress.org: not confirmed, the plugin URL redirected to search when checked 2026-12-25; recheck before submission) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-26 (v0.2 added) |
+| Last updated | 2026-12-28 (v0.2 added; release text and §14 checked against the code) |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-quiet-admin.md` (figures of 2026-12-25) |
 | Prefix | `perfnotices_` (options, user meta, hooks); namespace `Performant\AdminNoticesManager`; CLI `wp admin-notices` |
@@ -264,7 +264,7 @@ v0.2 stores nothing per user and adds no option, table or user meta; it adds key
 | `src/Panel`, `src/Sanitiser`, `src/Badge` | F2, F3, F6 | administrator, editor |
 | `src/DismissHandler` | F3 | administrator, editor |
 | `src/Cli` | F9 | CLI |
-| `src/Diagnostics`, `src/Lifecycle`, `src/Bootstrap` | F5, F7 | administrator |
+| `src/Diagnostics`, `src/Lifecycle`, `src/Plugin` (boot; the file header is `performant-admin-notices-manager.php`) | F5, F7 | administrator |
 | `src/Privacy` | F7 | administrator |
 | `src/SourceRules`, `src/Settings` (v0.2) | F10 | administrator |
 | `src/RoleRules`, `src/Settings` (v0.2) | F11 | administrator, editor |
@@ -340,7 +340,7 @@ v0.2 edge cases: a rule for a source whose slug looks like core's; two plugins w
 - **Install:** no output, no redirect, no notice (design-guidance 6). Capture starts on the next admin screen.
 - **Upgrade:** versioned, idempotent migrations (CORE C12). From any released version the held lists stay.
 - **Deactivate:** all notices print normally on the next screen; held notices and settings remain.
-- **Uninstall:** deletes the settings option, every user's held and dismissed lists, the transient, and anything in the lifecycle registry, unless "Keep data on uninstall" is ticked (setting, off by default).
+- **Uninstall:** deletes the settings option, the version record, and every user's held and dismissed lists, on every site, unless "Keep data on uninstall" is ticked (setting, off by default). The plugin stores no transients, tables or scheduled events; the registry in `src/Lifecycle.php` lists everything it stores.
 
 - **v0.2:** Install: no change. Upgrade: a version bump only; missing keys read as their defaults, so nothing is migrated or deleted. Deactivate: rules and placement are kept in the settings option and have no effect while inactive. Uninstall: the new keys are inside the settings option, so they go with it; nothing new is registered.
 

@@ -11,13 +11,11 @@ Gathers other plugins' admin notices into one screen with a count, instead of on
 
 == Description ==
 
-Performant Admin Notices Manager is in development and not yet released.
-
 Per-source rules: for one plugin or theme, choose "Keep where it is" and its notices stay on their own screen instead of being gathered. The default is to collect them. A rule only keeps a notice in place or collects it; it never hides a notice, never changes WordPress's own notices, and never overrides "Show everything".
 
 Who gets a collected view: choose which roles have their notices gathered. Administrators always do. Users in other roles see notices where they were printed.
 
-Where and how it shows: put Dashboard → Notices under Dashboard or Tools, show or hide its count bubble on the parent menu item, and list notices by source or newest first. The plugin never adds a notice, banner or admin-bar item of its own.
+Where and how it shows: put Dashboard → Notices under Dashboard or Tools, show or hide its count bubble on the parent menu item, and list notices by source or newest first. The plugin adds no notice, banner or admin-bar item to your screens. The one exception: on a site below the minimum PHP or WordPress version, it shows a message on the Plugins screen and does nothing else.
 
 = What it cannot catch =
 
@@ -34,7 +32,7 @@ To see every notice where it was printed, add ?perfnotices_show_all=1 to the add
 
 = Where do the notices go? =
 
-They are held on one screen: Dashboard → Notices. The count and each notice are there, grouped by the plugin or theme that printed them.
+They are held on one screen: Dashboard → Notices (or Tools → Notices, if you chose Tools in the settings). The count and each notice are there, listed by the plugin or theme that printed them, or newest first, as you choose in the settings.
 
 = Why do I still see some notices? =
 
@@ -72,23 +70,15 @@ Held notices are included in the WordPress personal-data export (Tools → Expor
 
 == Changelog ==
 
-= Unreleased =
-* New: per-source rules: "Keep where it is" or "Collect" for each plugin or theme, with the filter `perfnotices_source_rules`.
-* New: choose the roles whose notices are collected, with the filter `perfnotices_capture_for_user`.
-* New: choose where Dashboard → Notices sits (Dashboard or Tools), whether the parent shows the bubble, and the list order (by source or newest first).
-* New: Copy diagnostics and Site Health show the rules, collected roles and placement.
-
 = 0.1.0 =
-* In development.
-* New: Dashboard → Notices has a Settings section for administrators: Show everything, Keep error notices where they are, and Keep data on uninstall.
-* New: deleting the plugin removes its settings and every user's held and dismissed notices on every site, unless "Keep data on uninstall" is ticked on that site.
-* New: held notices are included in the WordPress personal-data export and removed by its eraser; a privacy-policy paragraph is suggested.
-* New: Dismiss and Restore on Dashboard → Notices work without JavaScript; an identical notice stays dismissed, a changed one is held again.
-* New: Dashboard → Notices lists recently dismissed notices with Restore, and what the plugin cannot catch.
-* New: a count bubble on Dashboard → Notices and on the Dashboard item shows how many notices are held for you; none when nothing is held.
-* New: Dashboard → Notices shows the held notices grouped by source.
-* Fix: HTML comments outside a notice (for example `<!-- plugin x -->`) are no longer counted as notices.
-* New: WP-CLI: `wp admin-notices list`, `dismiss` and `show-all`.
-* New: WP-CLI: `wp admin-notices rule list`, `rule set` and `roles set`.
-* New: Copy diagnostics block on Dashboard → Notices and in Site Health → Info, with a warning when another notice manager is active.
-* Fix: wp admin-notices dismiss with the same id twice dismisses it once and succeeds.
+* First release. Other plugins' and themes' admin notices are gathered on one Notices screen, with a count, instead of being printed on every page. WordPress's own update and security notices stay where they are.
+* Choose, for each plugin or theme, whether its notices are gathered or stay where they are ("Keep where it is").
+* Choose which roles have their notices gathered. Administrators always do.
+* Choose whether the Notices screen sits under Dashboard or Tools, whether the count also shows on the parent menu item, and whether notices are listed by plugin or theme or newest first.
+* Dismiss and Restore work without JavaScript. A dismissed notice stays dismissed when it comes back unchanged, and is held again if its text changes. Recently dismissed notices can be restored.
+* The Notices screen lists what the plugin cannot catch, so you know which notices still show where they were printed.
+* Error notices stay where they are by default. "Show everything" prints every notice where it was.
+* Held notices are included in the WordPress personal-data export and removed by its eraser. A privacy-policy paragraph is suggested under Settings → Privacy.
+* Deleting the plugin removes its settings and every user's held and dismissed notices on every site, unless "Keep data on uninstall" is ticked on that site.
+* WP-CLI: `wp admin-notices` lists, dismisses and shows all notices, and manages the per-source rules and collected roles.
+* Copy diagnostics on the Notices screen and in Site Health → Info gives support the versions and settings, with a warning when another notice manager is active.
