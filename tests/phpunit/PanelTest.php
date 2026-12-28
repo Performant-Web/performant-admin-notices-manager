@@ -156,6 +156,56 @@ class PanelTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'href="' . esc_url( admin_url( 'plugins.php?x=1' ) ) . '"', $html );
 	}
 
+	public function test_sixty_arrivals_list_fifty_and_dismiss_the_ten_oldest() {
+		global $wpdb;
+		$user   = $this->user();
+		$key    = $wpdb->get_blog_prefix() . Store::HELD;
+		$arrive = static function ( $from, $to ) {
+			$store = new Store();
+			for ( $i = $from; $i < $to; $i++ ) {
+				$markup = sprintf( '<div class="notice notice-info"><p>Arrival %02d</p></div>', $i );
+				$hash   = hash( 'sha256', $markup );
+				$store->collect(
+					array(
+						'hash'   => $hash,
+						'hook'   => 'admin_notices',
+						'type'   => 'info',
+						'markup' => $markup,
+						'source' => array(
+							'kind' => 'plugin',
+							'slug' => 'plugin-a',
+						),
+					)
+				);
+			}
+			$store->flush();
+		};
+		$arrive( 0, 10 );
+		// Make the first ten clearly the oldest.
+		$data = get_user_meta( $user, $key, true );
+		$n    = 0;
+		foreach ( $data['notices'] as $id => $entry ) {
+			$data['notices'][ $id ]['first_seen'] = 100 + $n++;
+		}
+		update_user_meta( $user, $key, $data );
+		$arrive( 10, 60 );
+
+		$html  = $this->render();
+		$store = new Store();
+		$this->assertSame( 50, $store->count( $user ) );
+		$this->assertStringContainsString( '10 older notices were dismissed', $html );
+		$oldest = array();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$oldest[] = hash( 'sha256', sprintf( '<div class="notice notice-info"><p>Arrival %02d</p></div>', $i ) );
+		}
+		$this->assertEqualsCanonicalizing( $oldest, array_keys( $store->dismissed( $user ) ) );
+		$listed = array_column( $store->held( $user ), 'hash' );
+		$this->assertSame( array(), array_intersect( $oldest, $listed ) );
+		foreach ( $store->held( $user ) as $notice ) {
+			$this->assertStringContainsString( $notice['id'], $html );
+		}
+	}
+
 	public function test_inline_class_added_empty_state_and_dropped_line() {
 		$user  = $this->user();
 		$empty = $this->render();

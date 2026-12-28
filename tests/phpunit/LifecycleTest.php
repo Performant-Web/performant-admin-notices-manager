@@ -10,6 +10,7 @@ namespace Performant\AdminNoticesManager\Tests;
 use Performant\AdminNoticesManager\Lifecycle;
 use Performant\AdminNoticesManager\Plugin;
 use Performant\AdminNoticesManager\Settings;
+use Performant\AdminNoticesManager\Store;
 use ReflectionProperty;
 use RuntimeException;
 use WP_UnitTestCase;
@@ -39,6 +40,60 @@ class LifecycleTest extends WP_UnitTestCase {
 		$before = $wpdb->num_queries;
 		$lifecycle->maybe_migrate();
 		$this->assertLessThanOrEqual( 1, $wpdb->num_queries - $before );
+	}
+
+	public function test_upgrade_from_schema_1_keeps_data_and_settings() {
+		global $wpdb;
+		$user = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$v01  = array(
+			'show_all'    => true,
+			'keep_errors' => false,
+			'keep_data'   => true,
+		);
+		$held = array(
+			'notices' => array(
+				'abc123abc123' => array(
+					'id'         => 'abc123abc123',
+					'hash'       => 'abc123abc123ff',
+					'first_seen' => 100,
+					'markup'     => '<div class="notice"><p>Hi</p></div>',
+				),
+			),
+			'dropped' => 2,
+			'archive' => array(),
+			'seen'    => array(),
+		);
+		$gone = array( 'deadbeef' => 200 );
+		$hkey = $wpdb->get_blog_prefix() . Store::HELD;
+		$dkey = $wpdb->get_blog_prefix() . Store::DISMISSED;
+		update_option( Lifecycle::VERSION_OPTION, 1, false );
+		update_option( Settings::OPTION, $v01, false );
+		update_user_meta( $user, $hkey, $held );
+		update_user_meta( $user, $dkey, $gone );
+		$held_before = wp_json_encode( get_user_meta( $user, $hkey, true ) );
+		$gone_before = wp_json_encode( get_user_meta( $user, $dkey, true ) );
+
+		$lifecycle = new Lifecycle();
+		$lifecycle->maybe_migrate();
+
+		$this->assertSame( Lifecycle::SCHEMA_VERSION, (int) get_option( Lifecycle::VERSION_OPTION ) );
+		$this->assertSame( $held_before, wp_json_encode( get_user_meta( $user, $hkey, true ) ) );
+		$this->assertSame( $gone_before, wp_json_encode( get_user_meta( $user, $dkey, true ) ) );
+		$stored = get_option( Settings::OPTION );
+		foreach ( $v01 as $key => $value ) {
+			$this->assertSame( $value, $stored[ $key ] );
+		}
+		$read = Settings::get();
+		$this->assertSame( $v01, array_intersect_key( $read, $v01 ) );
+		$defaults = Settings::defaults();
+		foreach ( array( 'source_rules', 'capture_roles', 'menu_parent', 'bubble_parent', 'order' ) as $key ) {
+			$this->assertSame( $defaults[ $key ] ?? null, $read[ $key ] ?? null, $key );
+		}
+
+		$before = $wpdb->num_queries;
+		$lifecycle->maybe_migrate();
+		$this->assertLessThanOrEqual( 1, $wpdb->num_queries - $before );
+		$this->assertSame( $stored, get_option( Settings::OPTION ) );
 	}
 
 	public function test_step_3_autoloads_existing_rows() {
