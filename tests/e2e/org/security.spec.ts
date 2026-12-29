@@ -19,10 +19,19 @@ const ADMIN_POST = [ 'admin_post_perfnotices_dismiss', 'admin_post_perfnotices_r
 const SETTINGS_PAGE = 'perfnotices';
 const SUBSCRIBER = 'perfnotices_e2e_sub';
 const SUBSCRIBER_PASS = 'e2e-Subscriber-pass-1';
+// The administrator the spec logs in as (playwright.config.ts sets WP_USERNAME from wp-stack's accounts).
+const ADMIN = process.env.WP_USERNAME ?? 'admin';
 const HASH = 'a'.repeat( 64 );
 const NOTICE_ID = 'a'.repeat( 12 );
+// Store::HELD and Store::DISMISSED; Store adds the site prefix to them.
+const HELD_META = 'perfnotices_held';
+const DISMISSED_META = 'perfnotices_dismissed';
 
 type Probe = { ajax: string[]; admin_post: string[]; rest: string[]; nonce: string };
+type Row = { user_id: string; meta_key: string; meta_value: string };
+
+let adminId = '';
+let subscriberId = '';
 
 /** What the refusals must leave alone: every list of ours in user meta, and the settings option. */
 function stored(): string {
@@ -30,6 +39,40 @@ function stored(): string {
 		`eval 'global $wpdb; echo wp_json_encode( array( $wpdb->get_results( "SELECT user_id, meta_key, meta_value FROM $wpdb->usermeta WHERE meta_key LIKE \\"%perfnotices%\\" ORDER BY umeta_id" ), get_option( "perfnotices_settings" ) ) );'`
 	);
 }
+
+/** The meta key Store reads for this site: the table prefix plus the option name. */
+function metaKey( name: string ): string {
+	return wpCli( `eval 'echo $GLOBALS["wpdb"]->get_blog_prefix();'` ).trim() + name;
+}
+
+/** A held entry in the shape Store::entry() writes; `id` is the first 12 characters of `hash`, as Store does. */
+function heldEntry( hash: string, id: string ): Record< string, unknown > {
+	return { id, hash, source: { kind: '', slug: '' }, type: 'warning', markup: '<p>Seeded</p>', url: '/wp-admin/', first_seen: 1700000000, truncated: false };
+}
+
+/**
+ * Give the administrator something of their own to protect: a held notice, and an archived one with its
+ * dismissal. The subscriber's own-nonce dismiss and restore must leave both as they are.
+ */
+function seedAdmin(): void {
+	const held = {
+		// The notice id is what the dismiss form posts; its hash differs so the dismissal is a new entry.
+		notices: { [ NOTICE_ID ]: heldEntry( 'b'.repeat( 64 ), NOTICE_ID ) },
+		dropped: 0,
+		archive: { [ HASH ]: heldEntry( HASH, NOTICE_ID ) },
+		seen: [],
+	};
+	wpCli( `user meta update ${ adminId } ${ metaKey( HELD_META ) } '${ JSON.stringify( held ) }' --format=json` );
+	wpCli( `user meta update ${ adminId } ${ metaKey( DISMISSED_META ) } '${ JSON.stringify( { [ HASH ]: 1700000000 } ) }' --format=json` );
+}
+
+function unseedAdmin(): void {
+	wpCli( `user meta delete ${ adminId } ${ metaKey( HELD_META ) }` );
+	wpCli( `user meta delete ${ adminId } ${ metaKey( DISMISSED_META ) }` );
+}
+
+/** The rows of everyone but the subscriber. */
+const others = ( rows: Row[] ): Row[] => rows.filter( ( row ) => row.user_id !== subscriberId );
 
 async function probe( request: APIRequestContext, url: string ): Promise< Probe > {
 	const response = await request.get( url );
@@ -65,6 +108,18 @@ test.describe( 'Org pain suite: our entry points', () => {
 		securityProbe( 'on' );
 		wpCli( `user delete ${ SUBSCRIBER } --yes` );
 		wpCli( `user create ${ SUBSCRIBER } ${ SUBSCRIBER }@example.com --role=subscriber --user_pass=${ SUBSCRIBER_PASS }` );
+		subscriberId = wpCli( `user get ${ SUBSCRIBER } --field=ID` ).trim();
+		adminId = wpCli( `user get ${ ADMIN } --field=ID` ).trim();
+		expect( subscriberId, 'the subscriber exists' ).toMatch( /^\d+$/ );
+		expect( adminId, 'the administrator exists' ).toMatch( /^\d+$/ );
+	} );
+
+	test.beforeEach( () => {
+		seedAdmin();
+	} );
+
+	test.afterEach( () => {
+		unseedAdmin();
 	} );
 
 	test.afterAll( () => {
@@ -94,7 +149,8 @@ test.describe( 'Org pain suite: our entry points', () => {
 			expectRefused( await post( page.request, url, { ...form, _wpnonce: 'badnonce00' } ), 'administrator, wrong nonce' );
 			expect( stored(), 'nothing changed' ).toBe( before );
 
-			// A subscriber with their own valid nonce: dismiss and restore act on their own lists only.
+			// A subscriber with their own valid nonce may change only their own lists; the administrator's
+			// lists and the settings stay as they were.
 			const sub = await playwrightRequest.newContext( { baseURL, storageState: { cookies: [], origins: [] } } );
 			await sub.post( '/wp-login.php', {
 				form: { log: SUBSCRIBER, pwd: SUBSCRIBER_PASS, 'wp-submit': 'Log In', testcookie: '1' },
@@ -108,10 +164,11 @@ test.describe( 'Org pain suite: our entry points', () => {
 			if ( action === 'perfnotices_save_rules' ) {
 				expectRefused( own, 'subscriber, own nonce' );
 			}
-			const admin = JSON.parse( before )[ 0 ].filter( ( row: { user_id: string } ) => row.user_id !== undefined );
-			const after = JSON.parse( stored() );
-			expect( after[ 0 ].filter( ( row: { user_id: string } ) => admin.some( ( a: { user_id: string } ) => a.user_id === row.user_id ) ), "everyone else's lists" ).toEqual( admin );
-			expect( after[ 1 ], 'settings' ).toEqual( JSON.parse( before )[ 1 ] );
+			const [ beforeRows, beforeSettings ] = JSON.parse( before ) as [ Row[], unknown ];
+			const [ afterRows, afterSettings ] = JSON.parse( stored() ) as [ Row[], unknown ];
+			expect( others( beforeRows ).some( ( row ) => row.user_id === adminId && row.meta_key.endsWith( DISMISSED_META ) ), 'the seeded administrator row is there to protect' ).toBe( true );
+			expect( others( afterRows ), "everyone but the subscriber's lists" ).toEqual( others( beforeRows ) );
+			expect( afterSettings, 'settings' ).toEqual( beforeSettings );
 		} );
 	}
 
