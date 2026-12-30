@@ -1,4 +1,5 @@
 === Performant Admin Notices Manager ===
+Contributors: performantweb
 Tags: admin notices, hide admin notices, dashboard notices, notifications, admin cleanup
 Requires at least: 6.8
 Tested up to: 7.2
