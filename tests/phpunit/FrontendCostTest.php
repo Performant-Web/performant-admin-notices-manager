@@ -105,8 +105,8 @@ class FrontendCostTest extends WP_UnitTestCase {
 	 * Forget that boot() ran, so a test can boot again in another context.
 	 */
 	private function reset_boot(): void {
-		( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
-		( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
+		perfnotices_accessible( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
+		perfnotices_accessible( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
 	}
 
 	/**
@@ -139,7 +139,7 @@ class FrontendCostTest extends WP_UnitTestCase {
 	private function is_our_callback( $callback ): bool {
 		try {
 			$reflection = is_array( $callback ) || ( is_string( $callback ) && false !== strpos( $callback, '::' ) )
-				? new ReflectionMethod( ...( is_array( $callback ) ? $callback : explode( '::', $callback, 2 ) ) )
+				? perfnotices_accessible( new ReflectionMethod( ...( is_array( $callback ) ? $callback : explode( '::', $callback, 2 ) ) ) )
 				: new ReflectionFunction( $callback );
 		} catch ( ReflectionException $e ) {
 			// Core registers some callbacks on functions or classes that aren't loaded in this request: not ours.

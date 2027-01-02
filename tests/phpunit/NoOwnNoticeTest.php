@@ -24,8 +24,8 @@ class NoOwnNoticeTest extends WP_UnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
-		( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
-		( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
+		perfnotices_accessible( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
+		perfnotices_accessible( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
 		delete_option( Lifecycle::VERSION_OPTION );
 	}
 

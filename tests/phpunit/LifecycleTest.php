@@ -161,8 +161,8 @@ class LifecycleTest extends WP_UnitTestCase {
 
 	public function test_hooked_on_admin_init_only() {
 		set_current_screen( 'dashboard' );
-		( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
-		( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
+		perfnotices_accessible( new ReflectionProperty( Plugin::class, 'booted' ) )->setValue( null, false );
+		perfnotices_accessible( new ReflectionProperty( Plugin::class, 'lifecycle' ) )->setValue( null, null );
 		Plugin::boot();
 
 		$this->assertNotFalse( has_action( 'admin_init' ) );
